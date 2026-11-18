@@ -1,7 +1,7 @@
 from motor.motor_asyncio import AsyncIOMotorClient
 
-client = AsyncIOMotorClient(
-    "mongodb://localhost:27017"
-)
+MONGO_URL = "mongodb://localhost:27017"
 
-db = client.uom_lost_found
+client = AsyncIOMotorClient(MONGO_URL)
+
+db = client["uom_lost_found"]
