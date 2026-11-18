@@ -23,3 +23,9 @@ async def db_health():
     return {
         "database": "connected"
     }
+
+@app.get("/debug/db")
+async def debug_db():
+    return {
+        "db_name": db.name
+    }
