@@ -2,12 +2,14 @@ from fastapi import FastAPI
 
 from app.db.database import db
 from app.routes.auth import router as auth_router
+from app.routes.items import router as items_router
 
 app = FastAPI(
     title="UoM Lost & Found"
 )
 
 app.include_router(auth_router)
+app.include_router(items_router)
 
 
 @app.get("/")
