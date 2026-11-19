@@ -4,7 +4,11 @@ from fastapi import APIRouter
 from fastapi import Depends
 
 from app.db.database import db
-from app.schemas.item import ItemCreate
+from app.schemas.item import (
+    ItemCreate,
+    ItemUpdate,
+    ItemStatus,
+)
 from app.utils.auth import get_current_user
 from bson import ObjectId
 from fastapi import HTTPException
@@ -75,3 +79,110 @@ async def get_item(item_id: str):
     item["_id"] = str(item["_id"])
 
     return item
+
+
+@router.put("/{item_id}")
+async def update_item(
+    item_id: str,
+    item_update: ItemUpdate,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    updated_item = {
+        "title": item_update.title,
+        "description": item_update.description,
+        "category": item_update.category,
+        "location": item_update.location.value,
+        "status": item_update.status.value,
+    }
+
+    await db.items.update_one(
+        {"_id": ObjectId(item_id)},
+        {
+            "$set": updated_item
+        }
+    )
+
+    return {
+        "message": "Item updated successfully"
+    }
+
+
+@router.delete("/{item_id}")
+async def delete_item(
+    item_id: str,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    await db.items.delete_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    return {
+        "message": "Item deleted successfully"
+    }
+
+
+@router.patch("/{item_id}/resolve")
+async def resolve_item(
+    item_id: str,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    await db.items.update_one(
+        {"_id": ObjectId(item_id)},
+        {
+            "$set": {
+                "status": ItemStatus.RESOLVED.value
+            }
+        }
+    )
+
+    return {
+        "message": "Item marked as resolved"
+    }
