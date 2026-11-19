@@ -24,8 +24,8 @@ async def create_item(
         "title": item.title,
         "description": item.description,
         "category": item.category,
-        "location": item.location,
-        "status": item.status,
+        "location": item.location.value,
+        "status": item.status.value,
         "created_by": user_id,
         "created_at": datetime.utcnow()
     }

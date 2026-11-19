@@ -23,4 +23,4 @@ class ItemCreate(BaseModel):
     description: str
     category: str
     location: Location
-    status: ItemStatus
+    status: ItemStatus = ItemStatus.LOST
