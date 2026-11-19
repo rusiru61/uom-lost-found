@@ -29,3 +29,14 @@ async def debug_db():
     return {
         "db_name": db.name
     }
+
+
+from fastapi import Depends
+from app.utils.auth import get_current_user
+@app.get("/me")
+async def me(
+    user_id: str = Depends(get_current_user)
+):
+    return {
+        "user_id": user_id
+    }
