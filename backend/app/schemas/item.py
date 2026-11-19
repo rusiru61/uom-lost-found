@@ -1,9 +1,26 @@
+from enum import Enum
+
 from pydantic import BaseModel
+
+
+class ItemStatus(str, Enum):
+    LOST = "lost"
+    FOUND = "found"
+    RESOLVED = "resolved"
+
+
+class Location(str, Enum):
+    EOE = "EOE"
+    E1 = "E1"
+    E2 = "E2"
+    LIBRARY = "Library"
+    CANTEEN = "Canteen"
+    HOSTEL = "Hostel"
 
 
 class ItemCreate(BaseModel):
     title: str
     description: str
     category: str
-    location: str
-    status: str
+    location: Location
+    status: ItemStatus
