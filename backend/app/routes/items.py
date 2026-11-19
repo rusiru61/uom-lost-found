@@ -2,16 +2,18 @@ from datetime import datetime
 
 from fastapi import APIRouter
 from fastapi import Depends
+from fastapi import Query
+from fastapi import HTTPException
 
 from app.db.database import db
 from app.schemas.item import (
     ItemCreate,
     ItemUpdate,
     ItemStatus,
+    Location,
 )
 from app.utils.auth import get_current_user
 from bson import ObjectId
-from fastapi import HTTPException
 from typing import Optional
 
 router = APIRouter(
@@ -44,16 +46,42 @@ async def create_item(
 
 @router.get("")
 async def get_items(
-    location: Optional[str] = None,
-    status: Optional[str] = None
+    location: Location | None = None,
+    status: ItemStatus | None = None,
+    search: str | None = Query(
+        default=None,
+        min_length=1
+    )
 ):
     query = {}
 
     if location:
-        query["location"] = location
+        query["location"] = location.value
 
     if status:
-        query["status"] = status
+        query["status"] = status.value
+
+    if search:
+        query["$or"] = [
+            {
+                "title": {
+                    "$regex": search,
+                    "$options": "i"
+                }
+            },
+            {
+                "description": {
+                    "$regex": search,
+                    "$options": "i"
+                }
+            },
+            {
+                "category": {
+                    "$regex": search,
+                    "$options": "i"
+                }
+            }
+        ]
 
     items = await db.items.find(query).to_list(length=100)
 
