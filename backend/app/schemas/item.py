@@ -24,3 +24,11 @@ class ItemCreate(BaseModel):
     category: str
     location: Location
     status: ItemStatus = ItemStatus.LOST
+
+
+class ItemUpdate(BaseModel):
+    title: str
+    description: str
+    category: str
+    location: Location
+    status: ItemStatus
