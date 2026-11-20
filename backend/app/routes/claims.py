@@ -69,3 +69,37 @@ async def create_claim(
     )
 
     return map_claim(created_claim)
+
+
+@router.get(
+    "/{item_id}/claims",
+    response_model=list[ClaimResponse]
+)
+async def get_item_claims(
+    item_id: str,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    claims = await db.claims.find(
+        {"item_id": item_id}
+    ).to_list(length=100)
+
+    return [
+        map_claim(claim)
+        for claim in claims
+    ]
