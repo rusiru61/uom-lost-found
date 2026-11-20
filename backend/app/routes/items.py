@@ -11,10 +11,12 @@ from app.schemas.item import (
     ItemUpdate,
     ItemStatus,
     Location,
+    ItemResponse,
 )
 from app.utils.auth import get_current_user
 from bson import ObjectId
 from typing import Optional
+from app.utils.item_mapper import map_item
 
 router = APIRouter(
     prefix="/items",
@@ -44,7 +46,7 @@ async def create_item(
     }
 
 
-@router.get("")
+@router.get("", response_model=list[ItemResponse])
 async def get_items(
     location: Location | None = None,
     status: ItemStatus | None = None,
@@ -85,13 +87,13 @@ async def get_items(
 
     items = await db.items.find(query).to_list(length=100)
 
-    for item in items:
-        item["_id"] = str(item["_id"])
+    return [
+        map_item(item)
+        for item in items
+    ]
 
-    return items
 
-
-@router.get("/{item_id}")
+@router.get("/{item_id}", response_model=ItemResponse)
 async def get_item(item_id: str):
 
     item = await db.items.find_one(
@@ -104,9 +106,7 @@ async def get_item(item_id: str):
             detail="Item not found"
         )
 
-    item["_id"] = str(item["_id"])
-
-    return item
+    return map_item(item)
 
 
 @router.put("/{item_id}")

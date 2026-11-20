@@ -1,0 +1,14 @@
+from app.schemas.item import ItemResponse
+
+
+def map_item(item: dict) -> ItemResponse:
+    return ItemResponse(
+        id=str(item["_id"]),
+        title=item["title"],
+        description=item["description"],
+        category=item["category"],
+        location=item["location"],
+        status=item["status"],
+        created_by=item["created_by"],
+        created_at=item["created_at"].isoformat()
+    )
