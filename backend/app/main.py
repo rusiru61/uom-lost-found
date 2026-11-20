@@ -4,6 +4,7 @@ from app.db.database import db
 from app.routes.auth import router as auth_router
 from app.routes.items import router as items_router
 from app.routes.claims import router as claims_router
+from app.routes.comments import router as comments_router
 
 app = FastAPI(
     title="UoM Lost & Found"
@@ -12,6 +13,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(items_router)
 app.include_router(claims_router)
+app.include_router(comments_router)
 
 
 @app.get("/")
