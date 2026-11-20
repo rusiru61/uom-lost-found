@@ -47,6 +47,15 @@ async def create_indexes():
         ]
     )
 
+    await db.claims.create_index(
+        [
+            ("item_id", 1),
+            ("user_id", 1)
+        ],
+        unique=True,
+        name="unique_claim_per_user_per_item"
+    )
+
     await db.comments.create_index(
         "item_id"
     )

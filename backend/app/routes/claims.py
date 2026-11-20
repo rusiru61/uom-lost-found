@@ -19,6 +19,7 @@ from app.schemas.pagination import (
 )
 from app.utils.auth import get_current_user
 from app.utils.claim_mapper import map_claim
+from pymongo.errors import DuplicateKeyError
 
 router = APIRouter(
     prefix="/items",
@@ -78,9 +79,16 @@ async def create_claim(
         "created_at": datetime.utcnow()
     }
 
-    result = await db.claims.insert_one(
-        new_claim
-    )
+    try:
+        result = await db.claims.insert_one(
+            new_claim
+        )
+
+    except DuplicateKeyError:
+        raise HTTPException(
+            status_code=400,
+            detail="Claim already submitted for this item"
+        )
 
     created_claim = await db.claims.find_one(
         {"_id": result.inserted_id}
