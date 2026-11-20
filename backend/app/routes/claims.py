@@ -103,3 +103,120 @@ async def get_item_claims(
         map_claim(claim)
         for claim in claims
     ]
+
+
+@router.patch(
+    "/{item_id}/claims/{claim_id}/approve"
+)
+async def approve_claim(
+    item_id: str,
+    claim_id: str,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    claim = await db.claims.find_one(
+        {"_id": ObjectId(claim_id)}
+    )
+
+    if not claim:
+        raise HTTPException(
+            status_code=404,
+            detail="Claim not found"
+        )
+
+    if claim["item_id"] != item_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Claim does not belong to this item"
+        )
+
+    await db.claims.update_one(
+        {"_id": ObjectId(claim_id)},
+        {
+            "$set": {
+                "status": ClaimStatus.APPROVED.value
+            }
+        }
+    )
+
+    await db.items.update_one(
+        {"_id": ObjectId(item_id)},
+        {
+            "$set": {
+                "status": "resolved"
+            }
+        }
+    )
+
+    return {
+        "message": "Claim approved and item resolved"
+    }
+
+
+@router.patch(
+    "/{item_id}/claims/{claim_id}/reject"
+)
+async def reject_claim(
+    item_id: str,
+    claim_id: str,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    claim = await db.claims.find_one(
+        {"_id": ObjectId(claim_id)}
+    )
+
+    if not claim:
+        raise HTTPException(
+            status_code=404,
+            detail="Claim not found"
+        )
+
+    if claim["item_id"] != item_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Claim does not belong to this item"
+        )
+
+    await db.claims.update_one(
+        {"_id": ObjectId(claim_id)},
+        {
+            "$set": {
+                "status": ClaimStatus.REJECTED.value
+            }
+        }
+    )
+
+    return {
+        "message": "Claim rejected"
+    }
