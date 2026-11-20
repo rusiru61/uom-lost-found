@@ -145,11 +145,39 @@ async def approve_claim(
             detail="Claim does not belong to this item"
         )
 
+    approved_claim = await db.claims.find_one(
+        {
+            "item_id": item_id,
+            "status": ClaimStatus.APPROVED.value
+        }
+    )
+
+    if approved_claim:
+        raise HTTPException(
+            status_code=400,
+            detail="Item already has an approved claim"
+        )
+
     await db.claims.update_one(
         {"_id": ObjectId(claim_id)},
         {
             "$set": {
                 "status": ClaimStatus.APPROVED.value
+            }
+        }
+    )
+
+    await db.claims.update_many(
+        {
+            "item_id": item_id,
+            "_id": {
+                "$ne": ObjectId(claim_id)
+            },
+            "status": ClaimStatus.PENDING.value
+        },
+        {
+            "$set": {
+                "status": ClaimStatus.REJECTED.value
             }
         }
     )
@@ -166,6 +194,7 @@ async def approve_claim(
     return {
         "message": "Claim approved and item resolved"
     }
+
 
 
 @router.patch(
