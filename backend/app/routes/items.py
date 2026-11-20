@@ -1,4 +1,5 @@
 from datetime import datetime
+from math import ceil
 
 from fastapi import APIRouter
 from fastapi import Depends
@@ -15,6 +16,7 @@ from app.schemas.item import (
     Location,
     ItemResponse,
 )
+from app.schemas.pagination import PaginatedResponse
 from app.utils.auth import get_current_user
 from bson import ObjectId
 from typing import Optional
@@ -49,13 +51,25 @@ async def create_item(
     }
 
 
-@router.get("", response_model=list[ItemResponse])
+@router.get(
+    "",
+    response_model=PaginatedResponse[ItemResponse]
+)
 async def get_items(
     location: Location | None = None,
     status: ItemStatus | None = None,
     search: str | None = Query(
         default=None,
         min_length=1
+    ),
+    page: int = Query(
+        default=1,
+        ge=1
+    ),
+    page_size: int = Query(
+        default=20,
+        ge=1,
+        le=100
     )
 ):
     query = {}
@@ -88,12 +102,33 @@ async def get_items(
             }
         ]
 
-    items = await db.items.find(query).to_list(length=100)
+    total = await db.items.count_documents(
+        query
+    )
 
-    return [
-        map_item(item)
-        for item in items
-    ]
+    skip = (page - 1) * page_size
+
+    items = (
+        await db.items.find(query)
+        .sort("created_at", -1)
+        .skip(skip)
+        .limit(page_size)
+        .to_list(length=page_size)
+    )
+
+    return PaginatedResponse(
+        items=[
+            map_item(item)
+            for item in items
+        ],
+        page=page,
+        page_size=page_size,
+        total=total,
+        total_pages=max(
+            1,
+            ceil(total / page_size)
+        )
+    )
 
 
 @router.get("/{item_id}", response_model=ItemResponse)
