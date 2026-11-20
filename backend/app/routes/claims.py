@@ -1,15 +1,21 @@
 from datetime import datetime
 
+from math import ceil
+
 from bson import ObjectId
 from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import HTTPException
+from fastapi import Query
 
 from app.db.database import db
 from app.schemas.claim import (
     ClaimCreate,
     ClaimResponse,
     ClaimStatus,
+)
+from app.schemas.pagination import (
+    PaginatedResponse,
 )
 from app.utils.auth import get_current_user
 from app.utils.claim_mapper import map_claim
@@ -85,11 +91,20 @@ async def create_claim(
 
 @router.get(
     "/{item_id}/claims",
-    response_model=list[ClaimResponse]
+    response_model=PaginatedResponse[ClaimResponse]
 )
 async def get_item_claims(
     item_id: str,
-    user_id: str = Depends(get_current_user)
+    user_id: str = Depends(get_current_user),
+    page: int = Query(
+        default=1,
+        ge=1
+    ),
+    page_size: int = Query(
+        default=20,
+        ge=1,
+        le=100
+    )
 ):
     item = await db.items.find_one(
         {"_id": ObjectId(item_id)}
@@ -107,14 +122,58 @@ async def get_item_claims(
             detail="Not authorized"
         )
 
-    claims = await db.claims.find(
+    total = await db.claims.count_documents(
         {"item_id": item_id}
-    ).to_list(length=100)
+    )
 
-    return [
-        map_claim(claim)
-        for claim in claims
-    ]
+    skip = (page - 1) * page_size
+
+    claims = (
+        await db.claims.find(
+            {"item_id": item_id}
+        )
+        .sort("created_at", -1)
+        .skip(skip)
+        .limit(page_size)
+        .to_list(length=page_size)
+    )
+
+    total_pages = max(
+        1,
+        ceil(total / page_size)
+    )
+
+    has_next = page < total_pages
+    has_previous = page > 1
+
+    return PaginatedResponse(
+        items=[
+            map_claim(claim)
+            for claim in claims
+        ],
+        page=page,
+        page_size=page_size,
+        total=total,
+        total_pages=total_pages,
+
+        has_next=has_next,
+        has_previous=has_previous,
+
+        first_page=1,
+        last_page=total_pages,
+
+        next_page=(
+            page + 1
+            if has_next
+            else None
+        ),
+
+        previous_page=(
+            page - 1
+            if has_previous
+            else None
+        )
+    )
 
 
 @router.patch(
