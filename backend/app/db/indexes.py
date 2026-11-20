@@ -62,16 +62,41 @@ async def create_indexes():
     await db.claims.create_index(
         [
             ("item_id", 1),
+            ("created_at", -1)
+        ],
+        name="claim_pagination_index"
+    )
+
+    await db.claims.create_index(
+        [
+            ("item_id", 1),
             ("user_id", 1)
         ],
         unique=True,
         name="unique_user_claim_per_item"
     )
-    
+
     await db.comments.create_index(
         "item_id"
     )
 
     await db.comments.create_index(
         "created_at"
+    )
+
+    await db.comments.create_index(
+        [
+            ("item_id", 1),
+            ("created_at", 1)
+        ],
+        name="comment_pagination_index"
+    )
+
+    await db.comments.create_index(
+        [
+            ("item_id", 1),
+            ("user_id", 1),
+            ("message", 1)
+        ],
+        name="comment_duplicate_detection"
     )

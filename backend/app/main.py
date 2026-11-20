@@ -5,6 +5,7 @@ from app.routes.auth import router as auth_router
 from app.routes.items import router as items_router
 from app.routes.claims import router as claims_router
 from app.routes.comments import router as comments_router
+from app.routes.admin import router as admin_router
 from app.db.indexes import create_indexes
 
 app = FastAPI(
@@ -15,12 +16,13 @@ app = FastAPI(
 @app.on_event("startup")
 async def startup():
     await create_indexes()
-    
+
 
 app.include_router(auth_router)
 app.include_router(items_router)
 app.include_router(claims_router)
 app.include_router(comments_router)
+app.include_router(admin_router)
 
 
 @app.get("/")

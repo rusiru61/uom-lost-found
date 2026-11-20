@@ -97,11 +97,30 @@ async def get_items(
     if sort == ItemSort.OLDEST:
         sort_order = 1
 
-    cursor = db.items.find(query)
+    projection = None
+
+    if search:
+        projection = {
+            "score": {
+                "$meta": "textScore"
+            }
+        }
+
+    cursor = db.items.find(
+        query,
+        projection=projection
+    )
 
     if search:
         cursor = cursor.sort(
-            [("score", {"$meta": "textScore"})]
+            [
+                (
+                    "score",
+                    {
+                        "$meta": "textScore"
+                    }
+                )
+            ]
         )
     else:
         cursor = cursor.sort(
