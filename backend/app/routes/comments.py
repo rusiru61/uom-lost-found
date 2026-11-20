@@ -1,15 +1,21 @@
 from datetime import datetime
 from datetime import timedelta
 
+from math import ceil
+
 from bson import ObjectId
 from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import HTTPException
+from fastapi import Query
 
 from app.db.database import db
 from app.schemas.comment import (
     CommentCreate,
     CommentResponse,
+)
+from app.schemas.pagination import (
+    PaginatedResponse,
 )
 from app.utils.auth import get_current_user
 from app.utils.comment_mapper import map_comment
@@ -97,10 +103,19 @@ async def create_comment(
 
 @router.get(
     "/{item_id}/comments",
-    response_model=list[CommentResponse]
+    response_model=PaginatedResponse[CommentResponse]
 )
 async def get_comments(
-    item_id: str
+    item_id: str,
+    page: int = Query(
+        default=1,
+        ge=1
+    ),
+    page_size: int = Query(
+        default=20,
+        ge=1,
+        le=100
+    )
 ):
     item = await db.items.find_one(
         {"_id": ObjectId(item_id)}
@@ -112,14 +127,55 @@ async def get_comments(
             detail="Item not found"
         )
 
-    comments = await db.comments.find(
+    total = await db.comments.count_documents(
         {"item_id": item_id}
-    ).sort(
-        "created_at",
-        1
-    ).to_list(length=500)
+    )
 
-    return [
-        map_comment(comment)
-        for comment in comments
-    ]
+    skip = (page - 1) * page_size
+
+    comments = (
+        await db.comments.find(
+            {"item_id": item_id}
+        )
+        .sort("created_at", 1)
+        .skip(skip)
+        .limit(page_size)
+        .to_list(length=page_size)
+    )
+
+    total_pages = max(
+        1,
+        ceil(total / page_size)
+    )
+
+    has_next = page < total_pages
+    has_previous = page > 1
+
+    return PaginatedResponse(
+        items=[
+            map_comment(comment)
+            for comment in comments
+        ],
+        page=page,
+        page_size=page_size,
+        total=total,
+        total_pages=total_pages,
+
+        has_next=has_next,
+        has_previous=has_previous,
+
+        first_page=1,
+        last_page=total_pages,
+
+        next_page=(
+            page + 1
+            if has_next
+            else None
+        ),
+
+        previous_page=(
+            page - 1
+            if has_previous
+            else None
+        )
+    )
