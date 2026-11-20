@@ -20,7 +20,6 @@ from app.schemas.item import (
 from app.schemas.pagination import PaginatedResponse
 from app.utils.auth import get_current_user
 from bson import ObjectId
-from typing import Optional
 from app.utils.item_mapper import map_item
 from app.utils.cloudinary import upload_image
 
@@ -116,7 +115,6 @@ async def get_items(
         .limit(page_size)
         .to_list(length=page_size)
     )
-
 
     total_pages = max(
         1,

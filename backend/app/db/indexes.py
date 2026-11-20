@@ -1,6 +1,9 @@
 from app.db.database import db
 
 
+from pymongo import TEXT
+
+
 async def create_indexes():
     await db.users.create_index(
         "email",
@@ -25,9 +28,18 @@ async def create_indexes():
 
     await db.items.create_index(
         [
-            ("title", "text"),
-            ("description", "text"),
-            ("category", "text")
+            ("location", 1),
+            ("status", 1),
+            ("created_at", -1)
+        ],
+        name="item_feed_index"
+    )
+
+    await db.items.create_index(
+        [
+            ("title", TEXT),
+            ("description", TEXT),
+            ("category", TEXT),
         ],
         name="item_text_search"
     )
@@ -53,9 +65,9 @@ async def create_indexes():
             ("user_id", 1)
         ],
         unique=True,
-        name="unique_claim_per_user_per_item"
+        name="unique_user_claim_per_item"
     )
-
+    
     await db.comments.create_index(
         "item_id"
     )
