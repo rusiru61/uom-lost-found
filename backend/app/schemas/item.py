@@ -32,3 +32,15 @@ class ItemUpdate(BaseModel):
     category: str
     location: Location
     status: ItemStatus
+
+
+class ItemResponse(BaseModel):
+    id: str
+    title: str
+    description: str
+    category: str
+    location: Location
+    status: ItemStatus
+    image_url: str | None = None
+    created_by: str
+    created_at: str

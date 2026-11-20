@@ -4,6 +4,8 @@ from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import Query
 from fastapi import HTTPException
+from fastapi import UploadFile
+from fastapi import File
 
 from app.db.database import db
 from app.schemas.item import (
@@ -11,10 +13,13 @@ from app.schemas.item import (
     ItemUpdate,
     ItemStatus,
     Location,
+    ItemResponse,
 )
 from app.utils.auth import get_current_user
 from bson import ObjectId
 from typing import Optional
+from app.utils.item_mapper import map_item
+from app.utils.cloudinary import upload_image
 
 router = APIRouter(
     prefix="/items",
@@ -32,10 +37,10 @@ async def create_item(
         "category": item.category,
         "location": item.location.value,
         "status": item.status.value,
+        "image_url": None,
         "created_by": user_id,
         "created_at": datetime.utcnow()
     }
-
     result = await db.items.insert_one(new_item)
 
     return {
@@ -44,7 +49,7 @@ async def create_item(
     }
 
 
-@router.get("")
+@router.get("", response_model=list[ItemResponse])
 async def get_items(
     location: Location | None = None,
     status: ItemStatus | None = None,
@@ -85,13 +90,13 @@ async def get_items(
 
     items = await db.items.find(query).to_list(length=100)
 
-    for item in items:
-        item["_id"] = str(item["_id"])
+    return [
+        map_item(item)
+        for item in items
+    ]
 
-    return items
 
-
-@router.get("/{item_id}")
+@router.get("/{item_id}", response_model=ItemResponse)
 async def get_item(item_id: str):
 
     item = await db.items.find_one(
@@ -104,9 +109,7 @@ async def get_item(item_id: str):
             detail="Item not found"
         )
 
-    item["_id"] = str(item["_id"])
-
-    return item
+    return map_item(item)
 
 
 @router.put("/{item_id}")
@@ -213,4 +216,43 @@ async def resolve_item(
 
     return {
         "message": "Item marked as resolved"
+    }
+
+
+@router.patch("/{item_id}/image")
+async def upload_item_image(
+    item_id: str,
+    file: UploadFile = File(...),
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    image_url = await upload_image(file)
+
+    await db.items.update_one(
+        {"_id": ObjectId(item_id)},
+        {
+            "$set": {
+                "image_url": image_url
+            }
+        }
+    )
+
+    return {
+        "message": "Image uploaded successfully",
+        "image_url": image_url
     }
