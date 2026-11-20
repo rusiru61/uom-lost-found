@@ -116,6 +116,11 @@ async def get_items(
         .to_list(length=page_size)
     )
 
+    total_pages = max(
+        1,
+        ceil(total / page_size)
+    )
+
     return PaginatedResponse(
         items=[
             map_item(item)
@@ -124,10 +129,9 @@ async def get_items(
         page=page,
         page_size=page_size,
         total=total,
-        total_pages=max(
-            1,
-            ceil(total / page_size)
-        )
+        total_pages=total_pages,
+        has_next=page < total_pages,
+        has_previous=page > 1
     )
 
 
