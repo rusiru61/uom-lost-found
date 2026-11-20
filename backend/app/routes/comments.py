@@ -38,6 +38,12 @@ async def create_comment(
             detail="Item not found"
         )
 
+    if item["status"] == "resolved":
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot comment on resolved items"
+        )
+
     new_comment = {
         "item_id": item_id,
         "user_id": user_id,
