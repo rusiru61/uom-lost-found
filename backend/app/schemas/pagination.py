@@ -14,3 +14,9 @@ class PaginatedResponse(BaseModel, Generic[T]):
     total_pages: int
     has_next: bool
     has_previous: bool
+
+    first_page: int
+    last_page: int
+
+    next_page: int | None
+    previous_page: int | None
