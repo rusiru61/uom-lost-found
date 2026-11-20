@@ -1,4 +1,5 @@
 from datetime import datetime
+from datetime import timedelta
 
 from bson import ObjectId
 from fastapi import APIRouter
@@ -38,10 +39,42 @@ async def create_comment(
             detail="Item not found"
         )
 
-    if item["status"] == "resolved":
+    if (
+        item["status"] == "resolved"
+        and item["created_by"] != user_id
+    ):
         raise HTTPException(
             status_code=400,
-            detail="Cannot comment on resolved items"
+            detail=(
+                "Comments are closed for resolved items. "
+                "Only the item owner may add final comments."
+            )
+        )
+
+    five_minutes_ago = (
+        datetime.utcnow() - timedelta(minutes=5)
+    )
+
+
+    existing_comment = await db.comments.find_one(
+        {
+            "item_id": item_id,
+            "user_id": user_id,
+            "message": comment.message,
+            "created_at": {
+                "$gte": five_minutes_ago
+            }
+        }
+    )
+
+    if existing_comment:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Duplicate comment detected. "
+                "Please wait before posting "
+                "the same comment again."
+            )
         )
 
     new_comment = {
