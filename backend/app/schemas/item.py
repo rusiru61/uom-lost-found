@@ -41,5 +41,6 @@ class ItemResponse(BaseModel):
     category: str
     location: Location
     status: ItemStatus
+    image_url: str | None = None
     created_by: str
     created_at: str

@@ -34,10 +34,10 @@ async def create_item(
         "category": item.category,
         "location": item.location.value,
         "status": item.status.value,
+        "image_url": None,
         "created_by": user_id,
         "created_at": datetime.utcnow()
     }
-
     result = await db.items.insert_one(new_item)
 
     return {
@@ -213,4 +213,40 @@ async def resolve_item(
 
     return {
         "message": "Item marked as resolved"
+    }
+
+
+@router.patch("/{item_id}/image")
+async def update_item_image(
+    item_id: str,
+    image_url: str,
+    user_id: str = Depends(get_current_user)
+):
+    item = await db.items.find_one(
+        {"_id": ObjectId(item_id)}
+    )
+
+    if not item:
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found"
+        )
+
+    if item["created_by"] != user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized"
+        )
+
+    await db.items.update_one(
+        {"_id": ObjectId(item_id)},
+        {
+            "$set": {
+                "image_url": image_url
+            }
+        }
+    )
+
+    return {
+        "message": "Image updated successfully"
     }
