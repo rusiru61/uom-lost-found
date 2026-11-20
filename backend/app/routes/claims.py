@@ -39,6 +39,18 @@ async def create_claim(
             detail="Item not found"
         )
 
+    if item["created_by"] == user_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot claim your own item"
+        )
+
+    if item["status"] == "resolved":
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot claim a resolved item"
+        )
+
     existing_claim = await db.claims.find_one(
         {
             "item_id": item_id,
