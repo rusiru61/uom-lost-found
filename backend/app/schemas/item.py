@@ -18,6 +18,12 @@ class Location(str, Enum):
     HOSTEL = "Hostel"
 
 
+class ItemSort(str, Enum):
+    NEWEST = "newest"
+    OLDEST = "oldest"
+
+
+
 class ItemCreate(BaseModel):
     title: str
     description: str

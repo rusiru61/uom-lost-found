@@ -15,6 +15,7 @@ from app.schemas.item import (
     ItemStatus,
     Location,
     ItemResponse,
+    ItemSort,
 )
 from app.schemas.pagination import PaginatedResponse
 from app.utils.auth import get_current_user
@@ -58,6 +59,7 @@ async def create_item(
 async def get_items(
     location: Location | None = None,
     status: ItemStatus | None = None,
+    sort: ItemSort = ItemSort.NEWEST,
     search: str | None = Query(
         default=None,
         min_length=1
@@ -108,13 +110,19 @@ async def get_items(
 
     skip = (page - 1) * page_size
 
+    sort_order = -1
+
+    if sort == ItemSort.OLDEST:
+        sort_order = 1
+
     items = (
         await db.items.find(query)
-        .sort("created_at", -1)
+        .sort("created_at", sort_order)
         .skip(skip)
         .limit(page_size)
         .to_list(length=page_size)
     )
+
 
     total_pages = max(
         1,
