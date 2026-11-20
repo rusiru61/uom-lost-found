@@ -23,6 +23,15 @@ async def create_indexes():
         "created_at"
     )
 
+    await db.items.create_index(
+        [
+            ("title", "text"),
+            ("description", "text"),
+            ("category", "text")
+        ],
+        name="item_text_search"
+    )
+
     await db.claims.create_index(
         "item_id"
     )

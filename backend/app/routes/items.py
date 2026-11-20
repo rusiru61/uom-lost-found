@@ -83,26 +83,9 @@ async def get_items(
         query["status"] = status.value
 
     if search:
-        query["$or"] = [
-            {
-                "title": {
-                    "$regex": search,
-                    "$options": "i"
-                }
-            },
-            {
-                "description": {
-                    "$regex": search,
-                    "$options": "i"
-                }
-            },
-            {
-                "category": {
-                    "$regex": search,
-                    "$options": "i"
-                }
-            }
-        ]
+        query["$text"] = {
+            "$search": search
+        }
 
     total = await db.items.count_documents(
         query
@@ -115,9 +98,20 @@ async def get_items(
     if sort == ItemSort.OLDEST:
         sort_order = 1
 
+    cursor = db.items.find(query)
+
+    if search:
+        cursor = cursor.sort(
+            [("score", {"$meta": "textScore"})]
+        )
+    else:
+        cursor = cursor.sort(
+            "created_at",
+            sort_order
+        )
+
     items = (
-        await db.items.find(query)
-        .sort("created_at", sort_order)
+        await cursor
         .skip(skip)
         .limit(page_size)
         .to_list(length=page_size)
