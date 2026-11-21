@@ -1,0 +1,102 @@
+from app.db.database import db
+
+
+from pymongo import TEXT
+
+
+async def create_indexes():
+    await db.users.create_index(
+        "email",
+        unique=True
+    )
+
+    await db.items.create_index(
+        "created_by"
+    )
+
+    await db.items.create_index(
+        "location"
+    )
+
+    await db.items.create_index(
+        "status"
+    )
+
+    await db.items.create_index(
+        "created_at"
+    )
+
+    await db.items.create_index(
+        [
+            ("location", 1),
+            ("status", 1),
+            ("created_at", -1)
+        ],
+        name="item_feed_index"
+    )
+
+    await db.items.create_index(
+        [
+            ("title", TEXT),
+            ("description", TEXT),
+            ("category", TEXT),
+        ],
+        name="item_text_search"
+    )
+
+    await db.claims.create_index(
+        "item_id"
+    )
+
+    await db.claims.create_index(
+        "user_id"
+    )
+
+    await db.claims.create_index(
+        [
+            ("item_id", 1),
+            ("status", 1)
+        ]
+    )
+
+    await db.claims.create_index(
+        [
+            ("item_id", 1),
+            ("created_at", -1)
+        ],
+        name="claim_pagination_index"
+    )
+
+    await db.claims.create_index(
+        [
+            ("item_id", 1),
+            ("user_id", 1)
+        ],
+        unique=True,
+        name="unique_user_claim_per_item"
+    )
+
+    await db.comments.create_index(
+        "item_id"
+    )
+
+    await db.comments.create_index(
+        "created_at"
+    )
+
+    await db.comments.create_index(
+        [
+            ("item_id", 1),
+            ("created_at", 1)
+        ],
+        name="comment_pagination_index"
+    )
+
+    await db.comments.create_index(
+        [
+            ("item_id", 1),
+            ("user_id", 1),
+            ("message", 1)
+        ],
+        name="comment_duplicate_detection"
+    )

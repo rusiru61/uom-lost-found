@@ -1,4 +1,5 @@
 from datetime import datetime
+from math import ceil
 
 from fastapi import APIRouter
 from fastapi import Depends
@@ -14,10 +15,11 @@ from app.schemas.item import (
     ItemStatus,
     Location,
     ItemResponse,
+    ItemSort,
 )
+from app.schemas.pagination import PaginatedResponse
 from app.utils.auth import get_current_user
 from bson import ObjectId
-from typing import Optional
 from app.utils.item_mapper import map_item
 from app.utils.cloudinary import upload_image
 
@@ -49,13 +51,26 @@ async def create_item(
     }
 
 
-@router.get("", response_model=list[ItemResponse])
+@router.get(
+    "",
+    response_model=PaginatedResponse[ItemResponse]
+)
 async def get_items(
     location: Location | None = None,
     status: ItemStatus | None = None,
+    sort: ItemSort = ItemSort.NEWEST,
     search: str | None = Query(
         default=None,
         min_length=1
+    ),
+    page: int = Query(
+        default=1,
+        ge=1
+    ),
+    page_size: int = Query(
+        default=20,
+        ge=1,
+        le=100
     )
 ):
     query = {}
@@ -67,33 +82,95 @@ async def get_items(
         query["status"] = status.value
 
     if search:
-        query["$or"] = [
-            {
-                "title": {
-                    "$regex": search,
-                    "$options": "i"
-                }
-            },
-            {
-                "description": {
-                    "$regex": search,
-                    "$options": "i"
-                }
-            },
-            {
-                "category": {
-                    "$regex": search,
-                    "$options": "i"
-                }
+        query["$text"] = {
+            "$search": search
+        }
+
+    total = await db.items.count_documents(
+        query
+    )
+
+    skip = (page - 1) * page_size
+
+    sort_order = -1
+
+    if sort == ItemSort.OLDEST:
+        sort_order = 1
+
+    projection = None
+
+    if search:
+        projection = {
+            "score": {
+                "$meta": "textScore"
             }
-        ]
+        }
 
-    items = await db.items.find(query).to_list(length=100)
+    cursor = db.items.find(
+        query,
+        projection=projection
+    )
 
-    return [
-        map_item(item)
-        for item in items
-    ]
+    if search:
+        cursor = cursor.sort(
+            [
+                (
+                    "score",
+                    {
+                        "$meta": "textScore"
+                    }
+                )
+            ]
+        )
+    else:
+        cursor = cursor.sort(
+            "created_at",
+            sort_order
+        )
+
+    items = (
+        await cursor
+        .skip(skip)
+        .limit(page_size)
+        .to_list(length=page_size)
+    )
+
+    total_pages = max(
+        1,
+        ceil(total / page_size)
+    )
+
+    has_next = page < total_pages
+    has_previous = page > 1
+
+    return PaginatedResponse(
+        items=[
+            map_item(item)
+            for item in items
+        ],
+        page=page,
+        page_size=page_size,
+        total=total,
+        total_pages=total_pages,
+
+        has_next=has_next,
+        has_previous=has_previous,
+
+        first_page=1,
+        last_page=total_pages,
+
+        next_page=(
+            page + 1
+            if has_next
+            else None
+        ),
+
+        previous_page=(
+            page - 1
+            if has_previous
+            else None
+        )
+    )
 
 
 @router.get("/{item_id}", response_model=ItemResponse)
