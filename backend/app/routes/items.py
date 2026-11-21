@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 from math import ceil
 
 from fastapi import APIRouter
@@ -41,7 +41,7 @@ async def create_item(
         "status": item.status.value,
         "image_url": None,
         "created_by": user_id,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(UTC)
     }
     result = await db.items.insert_one(new_item)
 

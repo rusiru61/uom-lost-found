@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 from datetime import timedelta
 
 from math import ceil
@@ -58,7 +58,7 @@ async def create_comment(
         )
 
     five_minutes_ago = (
-        datetime.utcnow() - timedelta(minutes=5)
+        datetime.now(UTC) - timedelta(minutes=5)
     )
 
 
@@ -87,7 +87,7 @@ async def create_comment(
         "item_id": item_id,
         "user_id": user_id,
         "message": comment.message,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(UTC)
     }
 
     result = await db.comments.insert_one(
