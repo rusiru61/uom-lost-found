@@ -195,3 +195,14 @@ def test_delete_own_item(client):
     assert response.json() == {
         "message": "Item deleted successfully"
     }
+
+
+def test_get_nonexistent_item(client):
+    response = client.get(
+        "/items/000000000000000000000000"
+    )
+
+    assert response.status_code in [
+        404,
+        500
+    ]
