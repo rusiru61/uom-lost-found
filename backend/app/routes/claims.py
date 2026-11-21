@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 
 from math import ceil
 
@@ -76,7 +76,7 @@ async def create_claim(
         "user_id": user_id,
         "proof": claim.proof,
         "status": ClaimStatus.PENDING.value,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(UTC)
     }
 
     try:
