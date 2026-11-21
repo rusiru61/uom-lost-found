@@ -3,7 +3,16 @@ import {
   NavLink,
 } from "react-router-dom";
 
+import {
+  useAuth,
+} from "../context/AuthContext";
+
 function Navbar() {
+  const {
+    isAuthenticated,
+    logout,
+  } = useAuth();
+
   return (
     <nav className="bg-white border-b">
       <div className="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
@@ -15,19 +24,34 @@ function Navbar() {
           UoM Lost & Found
         </Link>
 
-        <div className="flex gap-5">
+        <div className="flex gap-5 items-center">
 
           <NavLink to="/">
             Home
           </NavLink>
 
-          <NavLink to="/login">
-            Login
-          </NavLink>
+          {!isAuthenticated && (
+            <>
+              <NavLink to="/login">
+                Login
+              </NavLink>
 
-          <NavLink to="/register">
-            Register
-          </NavLink>
+              <NavLink to="/register">
+                Register
+              </NavLink>
+            </>
+          )}
+
+          {isAuthenticated && (
+            <button
+              onClick={
+                logout
+              }
+              className="text-red-600"
+            >
+              Logout
+            </button>
+          )}
 
         </div>
       </div>
