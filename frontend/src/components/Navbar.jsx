@@ -43,14 +43,22 @@ function Navbar() {
           )}
 
           {isAuthenticated && (
-            <button
-              onClick={
-                logout
-              }
-              className="text-red-600"
-            >
-              Logout
-            </button>
+            <>
+              <NavLink
+                to="/create-item"
+              >
+                Create Item
+              </NavLink>
+
+              <button
+                onClick={
+                  logout
+                }
+                className="text-red-600"
+              >
+                Logout
+              </button>
+            </>
           )}
 
         </div>
