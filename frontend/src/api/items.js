@@ -14,14 +14,52 @@ export async function getItems(
   return response.data;
 }
 
+export async function getItem(
+  itemId
+) {
+  const response =
+    await api.get(
+      `/items/${itemId}`
+    );
+
+  return response.data;
+}
+
 export async function createItem(
   payload
 ) {
-    const response =
-      await api.post(
-        "/items",
-        payload
-      );
+  const response =
+    await api.post(
+      "/items",
+      payload
+    );
 
-    return response.data;
+  return response.data;
+}
+
+export async function uploadItemImage(
+  itemId,
+  file
+) {
+  const formData =
+    new FormData();
+
+  formData.append(
+    "file",
+    file
+  );
+
+  const response =
+    await api.patch(
+      `/items/${itemId}/image`,
+      formData,
+      {
+        headers: {
+          "Content-Type":
+            "multipart/form-data",
+        },
+      }
+    );
+
+  return response.data;
 }

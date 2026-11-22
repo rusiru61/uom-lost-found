@@ -7,11 +7,18 @@ import {
   useAuth,
 } from "../context/AuthContext";
 
+import {
+  useNavigate,
+} from "react-router-dom";
+
 function Navbar() {
   const {
     isAuthenticated,
     logout,
   } = useAuth();
+
+  const navigate =
+    useNavigate();
 
   return (
     <nav className="bg-white border-b">
@@ -51,9 +58,10 @@ function Navbar() {
               </NavLink>
 
               <button
-                onClick={
-                  logout
-                }
+                onClick={() => {
+                  logout();
+                  navigate("/");
+                }}
                 className="text-red-600"
               >
                 Logout

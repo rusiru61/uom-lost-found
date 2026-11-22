@@ -8,6 +8,7 @@ import {
 
 import {
   createItem,
+  uploadItemImage,
 } from "../api/items";
 
 function CreateItem() {
@@ -23,18 +24,41 @@ function CreateItem() {
       status: "lost",
     });
 
+  const [image, setImage] =
+    useState(null);
+
+  const [preview, setPreview] =
+    useState(null);
+
   const [error, setError] =
     useState("");
+
+  const [loading, setLoading] =
+    useState(false);
 
   async function handleSubmit(
     e
   ) {
     e.preventDefault();
 
+    setLoading(true);
+    setError("");
+
     try {
-      await createItem(
-        form
-      );
+      const item =
+        await createItem(
+          form
+        );
+
+      if (
+        image &&
+        item.item_id
+      ) {
+        await uploadItemImage(
+          item.item_id,
+          image
+        );
+      }
 
       navigate("/");
     } catch (err) {
@@ -43,7 +67,28 @@ function CreateItem() {
           ?.detail ||
           "Failed to create item"
       );
+    } finally {
+      setLoading(false);
     }
+  }
+
+  function handleImageChange(
+    e
+  ) {
+    const file =
+      e.target.files[0];
+
+    if (!file) {
+      return;
+    }
+
+    setImage(file);
+
+    setPreview(
+      URL.createObjectURL(
+        file
+      )
+    );
   }
 
   return (
@@ -112,29 +157,12 @@ function CreateItem() {
             })
           }
         >
-          <option>
-            EOE
-          </option>
-
-          <option>
-            E1
-          </option>
-
-          <option>
-            E2
-          </option>
-
-          <option>
-            Library
-          </option>
-
-          <option>
-            Canteen
-          </option>
-
-          <option>
-            Hostel
-          </option>
+          <option>EOE</option>
+          <option>E1</option>
+          <option>E2</option>
+          <option>Library</option>
+          <option>Canteen</option>
+          <option>Hostel</option>
         </select>
 
         <select
@@ -157,16 +185,79 @@ function CreateItem() {
           </option>
         </select>
 
+        <div>
+          <label className="block mb-2 font-medium">
+            Item Image
+          </label>
+
+          <input
+            id="item-image"
+            type="file"
+            accept="image/*"
+            onChange={handleImageChange}
+            className="hidden"
+          />
+
+          <label
+            htmlFor="item-image"
+            className="
+              inline-flex
+              items-center
+              justify-center
+              bg-blue-600
+              hover:bg-blue-700
+              text-white
+              px-4
+              py-3
+              rounded
+              cursor-pointer
+              transition
+              font-medium
+            "
+          >
+            Choose Image
+          </label>
+
+          <span className="ml-3 text-gray-600">
+            {image
+              ? image.name
+              : "No file selected"}
+          </span>
+        </div>
+
+        {preview && (
+          <img
+            src={preview}
+            alt="Preview"
+            className="
+              w-full
+              h-64
+              object-cover
+              rounded
+              border
+            "
+          />
+        )}
+
         <button
+          disabled={loading}
           className="
-            bg-blue-600
+            w-full
+            bg-green-600
+            hover:bg-green-700
             text-white
-            px-6
             py-3
             rounded
+            cursor-pointer
+            transition
+            disabled:opacity-70
+            disabled:cursor-not-allowed
+            font-medium
           "
         >
-          Create Item
+          {loading
+            ? "Creating..."
+            : "Create Item"}
         </button>
 
       </form>
