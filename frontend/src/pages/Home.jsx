@@ -1,395 +1,224 @@
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Search, SearchX } from "lucide-react";
 
-import {
-  getItems,
-} from "../api/items";
+import { getItems } from "../api/items";
+import ItemCard, { ItemCardSkeleton } from "../components/ItemCard";
+import Button from "../components/ui/Button";
+import EmptyState, { ErrorState } from "../components/ui/EmptyState";
+import { Input, Select } from "../components/ui/Field";
+import { LOCATIONS, STATUSES } from "../lib/constants";
 
-import ItemCard from "../components/ItemCard";
+const PAGE_SIZE = 9;
+const EMPTY = { search: "", location: "", status: "", sort: "newest" };
 
 function Home() {
-  const [items, setItems] =
-    useState([]);
+  const [searchParams] = useSearchParams();
+  const initialLocation = searchParams.get("location") || "";
 
-  const [pagination, setPagination] =
-    useState(null);
+  const [draft, setDraft] = useState({ ...EMPTY, location: initialLocation });
+  const [applied, setApplied] = useState({ ...EMPTY, location: initialLocation });
+  const [page, setPage] = useState(1);
 
-  const [loading, setLoading] =
-    useState(true);
-
-  const [search, setSearch] =
-    useState("");
-
-  const [page, setPage] =
-    useState(1);
-
-  const [location, setLocation] =
-    useState("");
-
-  const [status, setStatus] =
-    useState("");
-
-  const [sort, setSort] =
-    useState("newest");
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    loadItems();
-  }, [page]);
+    let cancelled = false;
 
-  async function loadItems(
-    filters = {}
-  ) {
-    try {
+    async function load() {
       setLoading(true);
+      setError(false);
 
-      const data =
-        await getItems({
-          page,
-          page_size: 9,
-          ...filters,
-        });
+      const params = { page, page_size: PAGE_SIZE, sort: applied.sort };
+      if (applied.search.trim()) params.search = applied.search.trim();
+      if (applied.location) params.location = applied.location;
+      if (applied.status) params.status = applied.status;
 
-      setItems(
-        data.items
-      );
-
-      setPagination(
-        data
-      );
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
+      try {
+        const result = await getItems(params);
+        if (!cancelled) setData(result);
+      } catch {
+        if (!cancelled) setError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-  }
 
-  async function handleSearch(
-    e
-  ) {
-    e.preventDefault();
-
-    setPage(1);
-
-    const params = {
-      page: 1,
-      page_size: 9,
-      sort,
+    load();
+    return () => {
+      cancelled = true;
     };
+  }, [applied, page, reloadKey]);
 
-    if (
-      search.trim()
-    ) {
-      params.search =
-        search;
-    }
+  const hasFilters =
+    applied.search || applied.location || applied.status || applied.sort !== "newest";
 
-    if (location) {
-      params.location =
-        location;
-    }
-
-    if (status) {
-      params.status =
-        status;
-    }
-
-    await loadItems(
-      params
-    );
+  function handleSubmit(e) {
+    e.preventDefault();
+    setPage(1);
+    setApplied(draft);
   }
 
-  async function handleReset() {
-    setSearch("");
-    setLocation("");
-    setStatus("");
-    setSort("newest");
+  // Dropdowns apply immediately
+  function updateSelect(key, value) {
+    const next = { ...draft, [key]: value };
+    setDraft(next);
+    setApplied(next);
     setPage(1);
+  }
 
-    await loadItems({
-      page: 1,
-      page_size: 9,
-    });
+  function handleReset() {
+    setDraft(EMPTY);
+    setApplied(EMPTY);
+    setPage(1);
+  }
+
+  function goToPage(n) {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
     <div>
-
-      <h1
-        className="
-          text-4xl
-          font-bold
-          mb-6
-        "
-      >
-        Lost & Found Items
-      </h1>
+      <div className="mb-8">
+        <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
+          Browse items
+        </h1>
+        <p className="mt-2 max-w-xl text-muted">
+          Search what people lost or found around campus.
+        </p>
+      </div>
 
       <form
-        onSubmit={
-          handleSearch
-        }
-        className="
-          bg-white
-          rounded-lg
-          shadow
-          p-5
-          mb-8
-        "
+        onSubmit={handleSubmit}
+        className="mb-8 rounded-card border border-line bg-white p-4 md:p-5"
       >
-        <div
-          className="
-            grid
-            md:grid-cols-4
-            gap-4
-          "
-        >
-          <input
-            value={search}
-            onChange={(e) =>
-              setSearch(
-                e.target.value
-              )
-            }
-            placeholder="Search items..."
-            className="
-              border
-              rounded
-              p-3
-            "
-          />
+        <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="relative">
+            <Search
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <Input
+              aria-label="Search items"
+              className="pl-11"
+              placeholder="Search by name or description"
+              value={draft.search}
+              onChange={(e) => setDraft({ ...draft, search: e.target.value })}
+            />
+          </div>
 
-          <select
-            value={
-              location
-            }
-            onChange={(e) =>
-              setLocation(
-                e.target.value
-              )
-            }
-            className="
-              border
-              rounded
-              p-3
-            "
+          <Select
+            aria-label="Location"
+            value={draft.location}
+            onChange={(e) => updateSelect("location", e.target.value)}
           >
-            <option value="">
-              All Locations
-            </option>
+            <option value="">All locations</option>
+            {LOCATIONS.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </Select>
 
-            <option value="EOE">
-              EOE
-            </option>
-
-            <option value="E1">
-              E1
-            </option>
-
-            <option value="E2">
-              E2
-            </option>
-
-            <option value="Library">
-              Library
-            </option>
-
-            <option value="Canteen">
-              Canteen
-            </option>
-
-            <option value="Hostel">
-              Hostel
-            </option>
-          </select>
-
-          <select
-            value={status}
-            onChange={(e) =>
-              setStatus(
-                e.target.value
-              )
-            }
-            className="
-              border
-              rounded
-              p-3
-            "
+          <Select
+            aria-label="Status"
+            value={draft.status}
+            onChange={(e) => updateSelect("status", e.target.value)}
           >
-            <option value="">
-              All Status
-            </option>
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
 
-            <option value="lost">
-              Lost
-            </option>
-
-            <option value="found">
-              Found
-            </option>
-
-            <option value="resolved">
-              Resolved
-            </option>
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) =>
-              setSort(
-                e.target.value
-              )
-            }
-            className="
-              border
-              rounded
-              p-3
-            "
+          <Select
+            aria-label="Sort"
+            value={draft.sort}
+            onChange={(e) => updateSelect("sort", e.target.value)}
           >
-            <option value="newest">
-              Newest
-            </option>
-
-            <option value="oldest">
-              Oldest
-            </option>
-          </select>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </Select>
         </div>
 
-        <div
-          className="
-            flex
-            gap-3
-            mt-4
-          "
-        >
-          <button
-            className="
-              bg-blue-600
-              hover:bg-blue-700
-              text-white
-              px-5
-              py-3
-              rounded
-            "
-          >
+        <div className="mt-3 flex gap-2">
+          <Button type="submit" size="sm">
             Search
-          </button>
-
-          <button
-            type="button"
-            onClick={
-              handleReset
-            }
-            className="
-              bg-gray-200
-              hover:bg-gray-300
-              px-5
-              py-3
-              rounded
-            "
-          >
-            Reset
-          </button>
+          </Button>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={handleReset}>
+              Clear filters
+            </Button>
+          )}
         </div>
       </form>
 
-      {items.length === 0 && (
-        <div
-          className="
-            bg-white
-            p-8
-            rounded-lg
-          "
-        >
-          No items found.
+      {error ? (
+        <ErrorState onRetry={() => setReloadKey((k) => k + 1)} />
+      ) : loading ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <ItemCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : data?.items.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title="No items found"
+          text={
+            hasFilters
+              ? "Nothing matches these filters. Try a different search or clear them."
+              : "Nothing has been posted yet. Be the first to post an item."
+          }
+          action={
+            hasFilters ? (
+              <Button variant="secondary" onClick={handleReset}>
+                Clear filters
+              </Button>
+            ) : (
+              <Button to="/create-item">Post an item</Button>
+            )
+          }
+        />
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {data.items.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
         </div>
       )}
 
-      <div
-        className="
-          grid
-          grid-cols-1
-          md:grid-cols-2
-          lg:grid-cols-3
-          gap-6
-        "
-      >
-        {items.map(
-          (item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-            />
-          )
-        )}
-      </div>
-
-      {pagination && (
-        <div
-          className="
-            flex
-            justify-center
-            items-center
-            gap-4
-            mt-10
-          "
-        >
-          <button
-            disabled={
-              !pagination.has_previous
-            }
-            onClick={() =>
-              setPage(
-                pagination.previous_page
-              )
-            }
-            className="
-              px-4
-              py-2
-              rounded
-              border
-              disabled:opacity-50
-              disabled:cursor-not-allowed
-            "
+      {!loading && !error && data && data.total_pages > 1 && (
+        <div className="mt-10 flex items-center justify-center gap-4">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!data.has_previous}
+            onClick={() => goToPage(data.previous_page)}
           >
             Previous
-          </button>
+          </Button>
 
-          <span
-            className="
-              font-medium
-            "
-          >
-            Page {pagination.page}
-            {" / "}
-            {pagination.total_pages}
+          <span className="text-sm font-semibold text-muted">
+            Page {data.page} of {data.total_pages}
           </span>
 
-          <button
-            disabled={
-              !pagination.has_next
-            }
-            onClick={() =>
-              setPage(
-                pagination.next_page
-              )
-            }
-            className="
-              px-4
-              py-2
-              rounded
-              border
-              disabled:opacity-50
-              disabled:cursor-not-allowed
-            "
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!data.has_next}
+            onClick={() => goToPage(data.next_page)}
           >
             Next
-          </button>
+          </Button>
         </div>
       )}
-
     </div>
   );
 }

@@ -1,44 +1,40 @@
-import {
-  Routes,
-  Route,
-} from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
+import PublicLayout from "./layouts/PublicLayout";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
+import Landing from "./pages/Landing";
 import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import AuthPage from "./pages/AuthPage";
 import CreateItem from "./pages/CreateItem";
 import ItemDetails from "./pages/ItemDetails";
+import NotFound from "./pages/NotFound";
 
 function App() {
   return (
     <Routes>
+      {/* layout route: AuthPage stays mounted across /login <-> /register */}
+      <Route element={<AuthPage />}>
+        <Route path="/login" />
+        <Route path="/register" />
+      </Route>
+
+      {/* public marketing shell */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+
+      {/* app shell */}
       <Route element={<MainLayout />}>
-        <Route
-          path="/"
-          element={<Home />}
-        />
+        <Route path="/browse" element={<Home />} />
+        <Route path="/items/:itemId" element={<ItemDetails />} />
 
-        <Route
-          path="/login"
-          element={<Login />}
-        />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/create-item" element={<CreateItem />} />
+        </Route>
 
-        <Route
-          path="/register"
-          element={<Register />}
-        />
-
-        <Route
-          path="/create-item"
-          element={<CreateItem />}
-        />
-
-        <Route
-          path="/items/:itemId"
-          element={<ItemDetails />}
-        />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

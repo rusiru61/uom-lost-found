@@ -1,77 +1,102 @@
-import {
-  Link,
-  NavLink,
-} from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { Home, LogIn, LogOut, PlusCircle, Search } from "lucide-react";
 
-import {
-  useAuth,
-} from "../context/AuthContext";
+import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo";
+import Button from "./ui/Button";
+import { useToast } from "./ui/Toast";
 
-import {
-  useNavigate,
-} from "react-router-dom";
+const links = [
+  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/browse", label: "Browse", icon: Search },
+  { to: "/create-item", label: "Post", icon: PlusCircle, authOnly: true },
+];
 
 function Navbar() {
-  const {
-    isAuthenticated,
-    logout,
-  } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { isAuthenticated, logout } = useAuth();
 
-  const navigate =
-    useNavigate();
+  const visible = links.filter((l) => !l.authOnly || isAuthenticated);
+
+  function handleLogout() {
+    logout();
+    navigate("/");
+    toast.success("Logged out");
+  }
+
+  const desktopLink = ({ isActive }) =>
+    `rounded-full px-4 py-2 text-sm font-semibold transition ${
+      isActive ? "bg-brand-50 text-brand-600" : "text-muted hover:text-ink"
+    }`;
+
+  const tabLink = ({ isActive }) =>
+    `flex flex-1 flex-col items-center gap-1 py-2 text-xs font-semibold ${
+      isActive ? "text-brand-500" : "text-muted"
+    }`;
 
   return (
-    <nav className="bg-white border-b">
-      <div className="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
+    <>
+      {/* Top bar: logo on every screen, links from md up */}
+      <header className="sticky top-0 z-50 px-4 pt-4">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-line bg-white/90 px-4 py-2 shadow-soft backdrop-blur md:px-5">
+          <Logo />
 
-        <Link
-          to="/"
-          className="text-xl font-bold text-blue-600"
-        >
-          UoM Lost & Found
-        </Link>
-
-        <div className="flex gap-5 items-center">
-
-          <NavLink to="/">
-            Home
-          </NavLink>
-
-          {!isAuthenticated && (
-            <>
-              <NavLink to="/login">
-                Login
+          <div className="hidden items-center gap-1 md:flex">
+            {visible.map((l) => (
+              <NavLink key={l.to} to={l.to} end={l.end} className={desktopLink}>
+                {l.label}
               </NavLink>
+            ))}
+          </div>
 
-              <NavLink to="/register">
-                Register
-              </NavLink>
-            </>
+          <div className="hidden items-center gap-2 md:flex">
+            {isAuthenticated ? (
+              <Button variant="secondary" size="sm" onClick={handleLogout}>
+                Log out
+              </Button>
+            ) : (
+              <>
+                <Button to="/login" variant="ghost" size="sm">
+                  Log in
+                </Button>
+                <Button to="/register" size="sm">
+                  Register
+                </Button>
+              </>
+            )}
+          </div>
+        </nav>
+      </header>
+
+      {/* Bottom tab bar: phones only */}
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-md">
+          {visible.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={tabLink}>
+              <Icon size={22} />
+              {label}
+            </NavLink>
+          ))}
+
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex flex-1 flex-col items-center gap-1 py-2 text-xs font-semibold text-muted"
+            >
+              <LogOut size={22} />
+              Log out
+            </button>
+          ) : (
+            <NavLink to="/login" className={tabLink}>
+              <LogIn size={22} />
+              Log in
+            </NavLink>
           )}
-
-          {isAuthenticated && (
-            <>
-              <NavLink
-                to="/create-item"
-              >
-                Create Item
-              </NavLink>
-
-              <button
-                onClick={() => {
-                  logout();
-                  navigate("/");
-                }}
-                className="text-red-600"
-              >
-                Logout
-              </button>
-            </>
-          )}
-
         </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }
 
