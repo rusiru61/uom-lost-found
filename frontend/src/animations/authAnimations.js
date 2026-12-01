@@ -14,20 +14,10 @@ export const cardReveal = {
   transition: { duration: 0.7 },
 };
 
-/* ---------- flip card ---------- */
-
-export const FLIP_DURATION = 0.9; // seconds
-export const FLIP_EASE = [0.76, 0, 0.24, 1];
-
-// Applied to a face's content wrapper. Children (fadeUp) stagger in
-// once the card is roughly halfway through the flip.
 export const faceReveal = {
   initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    transition: {
-      delayChildren: FLIP_DURATION * 0.45,
-      staggerChildren: 0.07,
-    },
+    transition: { delayChildren: 0.05, staggerChildren: 0.05 },
   },
 };

@@ -10,7 +10,7 @@ function AuthLayout({ children }) {
           <Logo />
         </header>
 
-        <div className="grid flex-1 items-center gap-10 px-4 pb-10 pt-2 md:px-10 lg:grid-cols-2 lg:gap-16">
+        <div className="grid flex-1 items-start gap-10 px-4 pb-10 pt-2 md:px-10 lg:grid-cols-2 lg:gap-16 lg:pt-8">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

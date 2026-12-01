@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
+import { motion } from "framer-motion";
 
 import { fadeUp } from "../../animations/authAnimations";
 
@@ -21,33 +21,9 @@ function Spinner() {
   );
 }
 
-/**
- * Solid yellow primary button.
- * Hover: a soft light follows the cursor, the button lifts and its glow
- * grows, and an arrow slides in next to the label.
- */
+/** Gradient pill button. Hover lifts it, grows the glow and slides in an arrow. */
 function AuthButton({ children, loading = false }) {
   const [hot, setHot] = useState(false);
-
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const sheen = useMotionTemplate`radial-gradient(150px circle at ${mx}px ${my}px, rgba(255,255,255,.6), rgba(255,255,255,0) 70%)`;
-
-  function onMove(e) {
-    const r = e.currentTarget.getBoundingClientRect();
-    mx.set(e.clientX - r.left);
-    my.set(e.clientY - r.top);
-  }
-
-  function onEnter(e) {
-    setHot(true);
-    // keyboard focus: put the light in the middle
-    if (e.type === "focus") {
-      const r = e.currentTarget.getBoundingClientRect();
-      mx.set(r.width / 2);
-      my.set(r.height / 2);
-    }
-  }
 
   return (
     <motion.button
@@ -56,14 +32,11 @@ function AuthButton({ children, loading = false }) {
       disabled={loading}
       whileHover={loading ? undefined : { y: -2 }}
       whileTap={{ scale: 0.98 }}
-      onMouseMove={onMove}
-      onMouseEnter={onEnter}
+      onMouseEnter={() => setHot(true)}
       onMouseLeave={() => setHot(false)}
-      onFocus={onEnter}
+      onFocus={() => setHot(true)}
       onBlur={() => setHot(false)}
       style={{
-        position: "relative",
-        overflow: "hidden",
         width: "100%",
         boxSizing: "border-box",
         padding: "16px 0",
@@ -82,23 +55,8 @@ function AuthButton({ children, loading = false }) {
         transition: "box-shadow .25s",
       }}
     >
-      {/* cursor-following light */}
-      <motion.span
-        aria-hidden="true"
-        initial={false}
-        animate={{ opacity: hot && !loading ? 1 : 0 }}
-        transition={{ duration: 0.2 }}
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: sheen,
-          pointerEvents: "none",
-        }}
-      />
-
       <span
         style={{
-          position: "relative",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -111,7 +69,6 @@ function AuthButton({ children, loading = false }) {
           <>
             <span>{children}</span>
 
-            {/* arrow slides in; label re-centres as the width opens */}
             <motion.span
               aria-hidden="true"
               initial={false}
