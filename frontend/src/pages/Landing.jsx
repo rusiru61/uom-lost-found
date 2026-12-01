@@ -1,12 +1,7 @@
-import {
-  Camera,
-  CheckCircle2,
-  HeartHandshake,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
+import { Camera, HeartHandshake, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import LatestItems from "../components/LatestItems";
 import Button from "../components/ui/Button";
 import { LOCATIONS } from "../lib/constants";
 
@@ -60,39 +55,7 @@ function Landing() {
           </ul>
         </div>
 
-        {/* Decorative sample cards */}
-        <div
-          aria-hidden="true"
-          className="relative mx-auto h-[360px] w-full max-w-md"
-        >
-          <div className="absolute left-0 top-2 w-60 rounded-3xl border border-line bg-white p-4 shadow-soft">
-            <span className="inline-block rounded-full bg-lost/10 px-3 py-1 text-xs font-semibold text-lost">
-              Lost
-            </span>
-            <p className="mt-3 font-bold">Casio fx-991EX</p>
-            <p className="mt-1 flex items-center gap-1 text-xs text-muted">
-              <MapPin size={12} /> EOE, Lecture Hall 2
-            </p>
-          </div>
-
-          <div className="absolute right-0 top-24 w-64 rounded-3xl bg-ink p-5 text-white shadow-soft">
-            <span className="inline-block rounded-full bg-found px-3 py-1 text-xs font-semibold">
-              Found
-            </span>
-            <p className="mt-3 text-lg font-bold">Student ID card</p>
-            <p className="mt-1 flex items-center gap-1 text-xs text-white/70">
-              <MapPin size={12} /> E1 canteen
-            </p>
-            <span className="mt-4 inline-block rounded-full bg-white px-4 py-2 text-xs font-semibold text-ink">
-              Claim this item
-            </span>
-          </div>
-
-          <div className="absolute bottom-4 left-6 flex items-center gap-2 rounded-full border border-line bg-white px-4 py-3 text-sm font-semibold shadow-soft">
-            <CheckCircle2 size={18} className="text-found" />
-            Claim approved
-          </div>
-        </div>
+        <LatestItems />
       </section>
 
       <section className="grid gap-4 px-6 pb-10 md:grid-cols-3 md:px-10">
