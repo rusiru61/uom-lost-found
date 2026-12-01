@@ -1,34 +1,25 @@
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState } from "react";
 
-import {
-  approveClaim,
-  getClaims,
-  rejectClaim,
-} from "../api/claims";
+import { approveClaim, getClaims, rejectClaim } from "../api/claims";
+import { getErrorMessage } from "../lib/errors";
+import { formatDateTime } from "../lib/format";
+import Badge from "./ui/Badge";
+import Button from "./ui/Button";
+import { useToast } from "./ui/Toast";
 
-function ClaimReviewPanel({
-  itemId,
-}) {
-  const [claims, setClaims] =
-    useState([]);
+function ClaimReviewPanel({ itemId, onChange }) {
+  const toast = useToast();
 
-  const [loading, setLoading] =
-    useState(true);
+  const [claims, setClaims] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [actingId, setActingId] = useState(null);
 
   async function loadClaims() {
     try {
-      const data =
-        await getClaims(
-          itemId
-        );
-
-      setClaims(
-        data.items
-      );
+      const data = await getClaims(itemId);
+      setClaims(data.items);
     } catch {
+      // Non-owners are refused by the API, so they simply see no panel
       setClaims([]);
     } finally {
       setLoading(false);
@@ -39,125 +30,64 @@ function ClaimReviewPanel({
     loadClaims();
   }, [itemId]);
 
-  async function handleApprove(
-    claimId
-  ) {
-    await approveClaim(
-      itemId,
-      claimId
-    );
-
-    await loadClaims();
+  async function decide(claim, action, doneMessage) {
+    setActingId(claim.id);
+    try {
+      await action(itemId, claim.id);
+      toast.success(doneMessage);
+      await loadClaims();
+      onChange?.();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't update this claim. Try again."));
+    } finally {
+      setActingId(null);
+    }
   }
 
-  async function handleReject(
-    claimId
-  ) {
-    await rejectClaim(
-      itemId,
-      claimId
-    );
-
-    await loadClaims();
-  }
-
-  if (loading) {
-    return null;
-  }
-
-  if (claims.length === 0) {
-    return null;
-  }
+  if (loading || claims.length === 0) return null;
 
   return (
-    <div
-      className="
-        mt-10
-        bg-white
-        rounded-lg
-        shadow
-        p-6
-      "
-    >
-      <h2 className="text-2xl font-bold mb-5">
-        Ownership Claims
-      </h2>
+    <section className="rounded-card border border-line bg-white p-6 md:p-8">
+      <h2 className="text-xl font-bold tracking-tight">Claims on this item</h2>
+      <p className="mt-1 text-sm text-muted">
+        Only you can see these. Approve the claim that proves ownership.
+      </p>
 
-      <div className="space-y-4">
-        {claims.map(
-          (claim) => (
-            <div
-              key={claim.id}
-              className="
-                border
-                rounded
-                p-4
-              "
-            >
-              <p className="mb-3">
-                {claim.proof}
-              </p>
-
-              <p
-                className="
-                  text-sm
-                  text-gray-500
-                  mb-3
-                "
-              >
-                Status:
-                {" "}
-                {claim.status}
-              </p>
-
-              {claim.status ===
-                "pending" && (
-                <div className="flex gap-3">
-
-                  <button
-                    onClick={() =>
-                      handleApprove(
-                        claim.id
-                      )
-                    }
-                    className="
-                      bg-green-600
-                      hover:bg-green-700
-                      text-white
-                      px-4
-                      py-2
-                      rounded
-                    "
-                  >
-                    Approve
-                  </button>
-
-                  <button
-                    onClick={() =>
-                      handleReject(
-                        claim.id
-                      )
-                    }
-                    className="
-                      bg-red-600
-                      hover:bg-red-700
-                      text-white
-                      px-4
-                      py-2
-                      rounded
-                    "
-                  >
-                    Reject
-                  </button>
-
-                </div>
-              )}
-
+      <ul className="mt-5 space-y-3">
+        {claims.map((claim) => (
+          <li key={claim.id} className="rounded-2xl border border-line p-4">
+            <div className="flex items-center justify-between gap-3">
+              <Badge status={claim.status} />
+              <span className="text-xs text-muted">
+                {formatDateTime(claim.created_at)}
+              </span>
             </div>
-          )
-        )}
-      </div>
-    </div>
+
+            <p className="mt-3 whitespace-pre-line text-sm">{claim.proof}</p>
+
+            {claim.status === "pending" && (
+              <div className="mt-4 flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={actingId === claim.id}
+                  onClick={() => decide(claim, approveClaim, "Claim approved")}
+                >
+                  Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={actingId === claim.id}
+                  onClick={() => decide(claim, rejectClaim, "Claim rejected")}
+                >
+                  Reject
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -70,6 +70,15 @@ function ItemDetails() {
     };
   }, [itemId, reloadKey]);
 
+  // Refetch quietly, without showing the loading skeleton
+  async function refreshItem() {
+    try {
+      setItem(await getItem(itemId));
+    } catch {
+      // keep showing the current data
+    }
+  }
+
   if (loading) {
     return (
       <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
@@ -146,8 +155,8 @@ function ItemDetails() {
       </div>
 
       <div className="space-y-6">
-        <ClaimForm itemId={itemId} />
-        <ClaimReviewPanel itemId={itemId} />
+        <ClaimForm itemId={itemId} resolved={item.status === "resolved"} />
+        <ClaimReviewPanel itemId={itemId} onChange={refreshItem} />
         <CommentSection itemId={itemId} />
       </div>
     </div>

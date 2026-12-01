@@ -1,152 +1,101 @@
-import {
-  useState,
-} from "react";
+import { useState } from "react";
 
-import {
-  createClaim,
-} from "../api/claims";
+import { createClaim } from "../api/claims";
+import { useAuth } from "../context/AuthContext";
+import { getErrorMessage } from "../lib/errors";
+import Button from "./ui/Button";
+import { Field, Textarea } from "./ui/Field";
+import { useToast } from "./ui/Toast";
 
-function ClaimForm({
-  itemId,
-}) {
-  const [proof, setProof] =
-    useState("");
+const card = "rounded-card border border-line bg-white p-6 md:p-8";
 
-  const [error, setError] =
-    useState("");
+function ClaimForm({ itemId, resolved = false }) {
+  const { isAuthenticated } = useAuth();
+  const toast = useToast();
 
-  const [success, setSuccess] =
-    useState("");
+  const [proof, setProof] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const [loading, setLoading] =
-    useState(false);
+  if (resolved) {
+    return (
+      <div className={card}>
+        <h2 className="text-xl font-bold tracking-tight">Claims are closed</h2>
+        <p className="mt-1 text-sm text-muted">
+          This item has already been returned to its owner.
+        </p>
+      </div>
+    );
+  }
 
-  async function handleSubmit(
-    e
-  ) {
+  if (!isAuthenticated) {
+    return (
+      <div className={card}>
+        <h2 className="text-xl font-bold tracking-tight">Is this yours?</h2>
+        <p className="mt-1 text-sm text-muted">
+          Log in with your university account to send a claim.
+        </p>
+        <Button to="/login" className="mt-5">
+          Log in to claim
+        </Button>
+      </div>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <div className={card}>
+        <h2 className="text-xl font-bold tracking-tight">Claim sent</h2>
+        <p className="mt-1 text-sm text-muted">
+          The person who posted this item will review your claim.
+        </p>
+      </div>
+    );
+  }
+
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (!proof.trim()) return;
 
-    setError("");
-    setSuccess("");
     setLoading(true);
-
     try {
-      await createClaim(
-        itemId,
-        {
-          proof,
-        }
-      );
-
-      setProof("");
-
-      setSuccess(
-        "Claim submitted successfully."
-      );
+      await createClaim(itemId, { proof: proof.trim() });
+      toast.success("Claim sent");
+      setSubmitted(true);
     } catch (err) {
-      setError(
-        err.response?.data
-          ?.detail ||
-          "Failed to submit claim"
-      );
+      toast.error(getErrorMessage(err, "Couldn't send your claim. Try again."));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      className="
-        mt-10
-        bg-white
-        rounded-lg
-        shadow
-        p-6
-      "
-    >
-      <h2 className="text-2xl font-bold mb-4">
-        Submit Ownership Claim
-      </h2>
-
-      <p className="text-gray-600 mb-4">
-        Explain why this item belongs
-        to you. Include identifying
-        details only the real owner
-        would know.
+    <form onSubmit={handleSubmit} className={card}>
+      <h2 className="text-xl font-bold tracking-tight">Is this yours?</h2>
+      <p className="mt-1 text-sm text-muted">
+        Describe details only the real owner would know.
       </p>
 
-      <form
-        onSubmit={
-          handleSubmit
-        }
+      <div className="mt-5">
+        <Field label="Proof of ownership" htmlFor="claim-proof">
+          <Textarea
+            id="claim-proof"
+            rows={4}
+            value={proof}
+            onChange={(e) => setProof(e.target.value)}
+            placeholder="e.g. A scratch near the battery cover and my initials inside"
+          />
+        </Field>
+      </div>
+
+      <Button
+        type="submit"
+        disabled={loading || !proof.trim()}
+        className="mt-5"
       >
-        <textarea
-          value={proof}
-          onChange={(e) =>
-            setProof(
-              e.target.value
-            )
-          }
-          rows="5"
-          className="
-            w-full
-            border
-            rounded
-            p-3
-            mb-4
-          "
-          placeholder="Example: There is a scratch near the battery cover and my initials are written inside."
-        />
-
-        <button
-          disabled={
-            loading ||
-            !proof.trim()
-          }
-          className="
-            bg-green-600
-            hover:bg-green-700
-            text-white
-            px-5
-            py-3
-            rounded
-            disabled:opacity-70
-          "
-        >
-          {loading
-            ? "Submitting..."
-            : "Submit Claim"}
-        </button>
-      </form>
-
-      {error && (
-        <div
-          className="
-            mt-4
-            bg-red-100
-            text-red-700
-            rounded
-            p-3
-          "
-        >
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div
-          className="
-            mt-4
-            bg-green-100
-            text-green-700
-            rounded
-            p-3
-          "
-        >
-          {success}
-        </div>
-      )}
-    </div>
+        {loading ? "Sending..." : "Send claim"}
+      </Button>
+    </form>
   );
 }
 
