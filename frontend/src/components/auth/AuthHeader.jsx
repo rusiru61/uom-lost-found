@@ -19,18 +19,18 @@ const icons = {
 
 function AuthHeader({ icon, title, subtitle }) {
   return (
-    <motion.div variants={fadeUp} style={{ marginBottom: 32 }}>
+    <motion.div variants={fadeUp} style={{ marginBottom: 28 }}>
       <div
         style={{
-          width: 56,
-          height: 56,
-          marginBottom: 20,
+          width: 52,
+          height: 52,
+          marginBottom: 18,
           display: "grid",
           placeItems: "center",
           borderRadius: "50%",
-          border: "1px solid rgba(253,224,71,.6)",
-          background: "rgba(253,224,71,.16)",
-          color: "#fde047",
+          border: "1px solid rgba(124,58,237,.25)",
+          background: "#f5f0ff",
+          color: "#7c3aed",
         }}
       >
         <svg
@@ -50,16 +50,17 @@ function AuthHeader({ icon, title, subtitle }) {
 
       <h2
         style={{
-          margin: "0 0 8px",
-          color: "#fff",
-          fontSize: 36,
-          lineHeight: "40px",
-          fontWeight: 700,
+          margin: "0 0 6px",
+          color: "#0f0f14",
+          fontSize: 32,
+          lineHeight: "38px",
+          fontWeight: 800,
+          letterSpacing: "-0.02em",
         }}
       >
         {title}
       </h2>
-      <p style={{ margin: 0, color: "#9ca3af" }}>{subtitle}</p>
+      <p style={{ margin: 0, color: "#6b6672" }}>{subtitle}</p>
     </motion.div>
   );
 }

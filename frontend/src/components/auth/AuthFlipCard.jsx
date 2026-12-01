@@ -58,10 +58,9 @@ function Face({ active, back = false, innerRef, children }) {
         overflow: "hidden",
         padding: 32,
         borderRadius: 28,
-        border: "1px solid rgba(255,255,255,.14)",
-        background: "rgba(255,255,255,.05)",
-        boxShadow:
-          "0 20px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18)",
+        border: "1px solid #ece4e0",
+        background: "#ffffff",
+        boxShadow: "0 20px 60px -20px rgba(124,58,237,.35)",
       }}
     >
       <div style={{ position: "relative" }}>{children}</div>

@@ -1,53 +1,56 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 
 import { faceReveal, fadeUp } from "../../animations/authAnimations";
 import { register } from "../../api/auth";
+import { getErrorMessage } from "../../lib/errors";
+import { validateEmail, validatePassword } from "../../lib/validation";
+import { useToast } from "../ui/Toast";
 
 import AuthHeader from "./AuthHeader";
 import AuthField from "./AuthField";
 import AuthButton from "./AuthButton";
 import SwitchButton from "./SwitchButton";
 
+const EMPTY = { name: "", email: "", password: "" };
+
 function RegisterForm({ active, onSwitch }) {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-  });
+  const toast = useToast();
+
+  const [form, setForm] = useState(EMPTY);
   const [confirm, setConfirm] = useState("");
-
+  const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
-  const [ok, setOk] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setMessage("");
 
     // client-side only; `confirm` is never sent to the API
-    if (form.password !== confirm) {
-      setOk(false);
-      setMessage("Passwords do not match");
-      return;
-    }
+    const next = {
+      name: form.name.trim() ? "" : "Enter your name.",
+      email: validateEmail(form.email),
+      password: validatePassword(form.password),
+      confirm: form.password === confirm ? "" : "Passwords do not match.",
+    };
+    setErrors(next);
+    if (Object.values(next).some(Boolean)) return;
 
-    setMessage("");
     setLoading(true);
-
     try {
-      await register(form);
+      await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
 
-      setOk(true);
-      setMessage("Registration successful");
-
-      // let the message register, then flip back to login
-      timer.current = setTimeout(onSwitch, 1200);
-    } catch (error) {
-      setOk(false);
-      setMessage(error.response?.data?.detail || "Registration failed");
+      toast.success("Account created. Log in to continue.");
+      setForm(EMPTY);
+      setConfirm("");
+      onSwitch();
+    } catch (err) {
+      setMessage(getErrorMessage(err, "Registration failed. Try again."));
     } finally {
       setLoading(false);
     }
@@ -61,12 +64,13 @@ function RegisterForm({ active, onSwitch }) {
     >
       <AuthHeader
         icon="user"
-        title="Join UoM"
+        title="Join UoM Lost&Found"
         subtitle="Lost items deserve a way home"
       />
 
       <form
         onSubmit={handleSubmit}
+        noValidate
         style={{ display: "flex", flexDirection: "column", gap: 16 }}
       >
         <AuthField
@@ -74,15 +78,17 @@ function RegisterForm({ active, onSwitch }) {
           name="name"
           autoComplete="name"
           value={form.name}
+          error={errors.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
 
         <AuthField
-          label="Email"
+          label="University email"
           name="email"
           type="email"
           autoComplete="email"
           value={form.email}
+          error={errors.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
 
@@ -92,6 +98,7 @@ function RegisterForm({ active, onSwitch }) {
           type="password"
           autoComplete="new-password"
           value={form.password}
+          error={errors.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
 
@@ -101,10 +108,22 @@ function RegisterForm({ active, onSwitch }) {
           type="password"
           autoComplete="new-password"
           value={confirm}
+          error={errors.confirm}
           onChange={(e) => setConfirm(e.target.value)}
         />
 
-        <AuthButton loading={loading}>Register</AuthButton>
+        <AuthButton loading={loading}>Create account</AuthButton>
+
+        {message && (
+          <motion.p
+            role="alert"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center text-sm font-semibold text-lost"
+          >
+            {message}
+          </motion.p>
+        )}
 
         <motion.div
           variants={fadeUp}
@@ -113,12 +132,12 @@ function RegisterForm({ active, onSwitch }) {
             flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "center",
-            marginTop: 16,
+            marginTop: 8,
             columnGap: 12,
             rowGap: 8,
           }}
         >
-          <span className="text-gray-400 text-sm">Already registered?</span>
+          <span className="text-sm text-muted">Already registered?</span>
 
           <SwitchButton
             direction="back"
@@ -126,17 +145,6 @@ function RegisterForm({ active, onSwitch }) {
             onClick={onSwitch}
           />
         </motion.div>
-
-        {message && (
-          <motion.p
-            role="status"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`text-center ${ok ? "text-emerald-400" : "text-red-400"}`}
-          >
-            {message}
-          </motion.p>
-        )}
       </form>
     </motion.div>
   );

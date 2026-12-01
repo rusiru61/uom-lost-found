@@ -14,8 +14,8 @@ function Spinner() {
         width: 20,
         height: 20,
         borderRadius: "50%",
-        border: "2px solid rgba(0,0,0,.25)",
-        borderTopColor: "#000",
+        border: "2px solid rgba(255,255,255,.35)",
+        borderTopColor: "#fff",
       }}
     />
   );
@@ -67,18 +67,18 @@ function AuthButton({ children, loading = false }) {
         width: "100%",
         boxSizing: "border-box",
         padding: "16px 0",
-        borderRadius: 12,
+        borderRadius: 9999,
         border: 0,
         background:
-          "linear-gradient(135deg, #f59e0b 0%, #facc15 55%, #fde047 100%)",
-        color: "#0b0f1f",
+          "linear-gradient(135deg, #7c3aed 0%, #db2777 55%, #f97316 100%)",
+        color: "#ffffff",
         fontSize: 16,
         fontWeight: 700,
         cursor: loading ? "wait" : "pointer",
         outline: "none",
         boxShadow: hot
-          ? "0 10px 34px rgba(250,204,21,.42)"
-          : "0 6px 20px rgba(250,204,21,.16)",
+          ? "0 10px 34px rgba(124,58,237,.4)"
+          : "0 6px 20px rgba(124,58,237,.2)",
         transition: "box-shadow .25s",
       }}
     >

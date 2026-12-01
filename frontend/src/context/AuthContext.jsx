@@ -1,63 +1,56 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
-const AuthContext = createContext();
+const TOKEN_KEY = "access_token";
+const AuthContext = createContext(null);
 
-export function AuthProvider({
-  children,
-}) {
-  const [token, setToken] =
-    useState(null);
+function readToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
-  useEffect(() => {
-    const savedToken =
-      localStorage.getItem(
-        "access_token"
-      );
+export function AuthProvider({ children }) {
+  // Read at startup so a refresh doesn't look logged-out for one render
+  const [token, setToken] = useState(readToken);
 
-    if (savedToken) {
-      setToken(savedToken);
-    }
+  const login = useCallback((newToken) => {
+    localStorage.setItem(TOKEN_KEY, newToken);
+    setToken(newToken);
   }, []);
 
-  function login(newToken) {
-    localStorage.setItem(
-      "access_token",
-      newToken
-    );
-
-    setToken(newToken);
-  }
-
-  function logout() {
-    localStorage.removeItem(
-      "access_token"
-    );
-
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
     setToken(null);
-  }
+  }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        token,
-        login,
-        logout,
-        isAuthenticated:
-          !!token,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  // Keep other open tabs in sync
+  useEffect(() => {
+    function onStorage(e) {
+      if (e.key === TOKEN_KEY) setToken(e.newValue);
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const value = useMemo(
+    () => ({ token, login, logout, isAuthenticated: !!token }),
+    [token, login, logout]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  return useContext(
-    AuthContext
-  );
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  return ctx;
 }

@@ -1,9 +1,10 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import AuthLayout from "../components/AuthLayout";
 import AuthFlipCard from "../components/auth/AuthFlipCard";
 import LoginForm from "../components/auth/LoginForm";
 import RegisterForm from "../components/auth/RegisterForm";
+import { useAuth } from "../context/AuthContext";
 
 /**
  * Single page for /login and /register. The URL decides which face is up,
@@ -13,8 +14,11 @@ import RegisterForm from "../components/auth/RegisterForm";
 function AuthPage() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const mode = pathname.startsWith("/register") ? "register" : "login";
+
+  if (isAuthenticated) return <Navigate to="/browse" replace />;
 
   return (
     <AuthLayout>

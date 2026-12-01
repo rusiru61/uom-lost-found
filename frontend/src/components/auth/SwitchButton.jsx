@@ -70,7 +70,7 @@ function SwitchButton({ onClick, direction = "forward", label }) {
         padding: "4px 2px",
         border: 0,
         background: "transparent",
-        color: hot ? "#ffffff" : "#fde047",
+        color: hot ? "#0f0f14" : "#7c3aed",
         fontSize: 14,
         fontWeight: 600,
         lineHeight: "20px",
@@ -82,7 +82,7 @@ function SwitchButton({ onClick, direction = "forward", label }) {
       {!forward && arrow}
 
       <span style={{ position: "relative" }}>
-        {forward ? "Sign up" : "Sign in"}
+        {forward ? "Register" : "Log in"}
         <motion.span
           aria-hidden="true"
           initial={false}
@@ -98,7 +98,7 @@ function SwitchButton({ onClick, direction = "forward", label }) {
             bottom: -3,
             height: 2,
             borderRadius: 2,
-            background: "#fde047",
+            background: "#7c3aed",
           }}
         />
       </span>
