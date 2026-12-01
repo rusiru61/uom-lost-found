@@ -1,0 +1,143 @@
+from datetime import UTC, datetime
+
+from fastapi import UploadFile
+
+from app.db.database import db
+from app.exceptions import ForbiddenError, NotFoundError
+from app.schemas.item import ItemCreate, ItemSort, ItemStatus, ItemUpdate, Location
+from app.utils.cloudinary import upload_image
+from app.utils.item_mapper import map_item
+from app.utils.object_id import parse_object_id
+from app.utils.pagination import build_page
+
+
+async def get_item_or_404(item_id: str) -> dict:
+    item = await db.items.find_one({"_id": parse_object_id(item_id, "Item")})
+    if not item:
+        raise NotFoundError("Item not found")
+    return item
+
+
+async def get_owned_item(item_id: str, user_id: str) -> dict:
+    """Return the item, or raise 404 / 403 if it's missing or not the user's."""
+    item = await get_item_or_404(item_id)
+    if item["created_by"] != user_id:
+        raise ForbiddenError("Not authorized")
+    return item
+
+
+async def create_item(data: ItemCreate, user_id: str) -> dict:
+    result = await db.items.insert_one(
+        {
+            "title": data.title,
+            "description": data.description,
+            "category": data.category,
+            "location": data.location.value,
+            "status": data.status.value,
+            "image_url": None,
+            "created_by": user_id,
+            "created_at": datetime.now(UTC),
+        }
+    )
+
+    return {
+        "message": "Item created successfully",
+        "item_id": str(result.inserted_id),
+    }
+
+
+async def list_items(
+    *,
+    location: Location | None,
+    status: ItemStatus | None,
+    sort: ItemSort,
+    search: str | None,
+    page: int,
+    page_size: int,
+):
+    query: dict = {}
+
+    if location:
+        query["location"] = location.value
+    if status:
+        query["status"] = status.value
+    if search:
+        query["$text"] = {"$search": search}
+
+    total = await db.items.count_documents(query)
+
+    if search:
+        cursor = db.items.find(query, projection={"score": {"$meta": "textScore"}})
+        cursor = cursor.sort([("score", {"$meta": "textScore"})])
+    else:
+        direction = 1 if sort == ItemSort.OLDEST else -1
+        cursor = db.items.find(query).sort("created_at", direction)
+
+    docs = await cursor.skip((page - 1) * page_size).limit(page_size).to_list(
+        length=page_size
+    )
+
+    return build_page(
+        [map_item(doc) for doc in docs],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+async def get_item(item_id: str) -> dict:
+    return map_item(await get_item_or_404(item_id))
+
+
+async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
+    item = await get_owned_item(item_id, user_id)
+
+    await db.items.update_one(
+        {"_id": item["_id"]},
+        {
+            "$set": {
+                "title": data.title,
+                "description": data.description,
+                "category": data.category,
+                "location": data.location.value,
+                "status": data.status.value,
+            }
+        },
+    )
+
+    return {"message": "Item updated successfully"}
+
+
+async def delete_item(item_id: str, user_id: str) -> dict:
+    item = await get_owned_item(item_id, user_id)
+
+    # Don't leave orphaned data behind
+    await db.claims.delete_many({"item_id": item_id})
+    await db.comments.delete_many({"item_id": item_id})
+    await db.items.delete_one({"_id": item["_id"]})
+
+    return {"message": "Item deleted successfully"}
+
+
+async def resolve_item(item_id: str, user_id: str) -> dict:
+    item = await get_owned_item(item_id, user_id)
+
+    await db.items.update_one(
+        {"_id": item["_id"]},
+        {"$set": {"status": ItemStatus.RESOLVED.value}},
+    )
+
+    return {"message": "Item marked as resolved"}
+
+
+async def set_item_image(item_id: str, file: UploadFile, user_id: str) -> dict:
+    item = await get_owned_item(item_id, user_id)
+
+    image_url = await upload_image(file)
+
+    await db.items.update_one(
+        {"_id": item["_id"]},
+        {"$set": {"image_url": image_url}},
+    )
+
+    return {"message": "Image uploaded successfully", "image_url": image_url}

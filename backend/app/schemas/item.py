@@ -1,6 +1,19 @@
 from enum import Enum
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+
+
+def _text(max_length: int):
+    return Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length),
+    ]
+
+
+Title = _text(100)
+Description = _text(2000)
+Category = _text(50)
 
 
 class ItemStatus(str, Enum):
@@ -23,19 +36,18 @@ class ItemSort(str, Enum):
     OLDEST = "oldest"
 
 
-
 class ItemCreate(BaseModel):
-    title: str
-    description: str
-    category: str
+    title: Title
+    description: Description
+    category: Category
     location: Location
     status: ItemStatus = ItemStatus.LOST
 
 
 class ItemUpdate(BaseModel):
-    title: str
-    description: str
-    category: str
+    title: Title
+    description: Description
+    category: Category
     location: Location
     status: ItemStatus
 
