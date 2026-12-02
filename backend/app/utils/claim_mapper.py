@@ -8,5 +8,6 @@ def map_claim(claim: dict) -> ClaimResponse:
         user_id=claim["user_id"],
         proof=claim["proof"],
         status=claim["status"],
-        created_at=claim["created_at"].isoformat()
+        created_at=claim["created_at"].isoformat(),
+        answer=claim.get("answer")
     )

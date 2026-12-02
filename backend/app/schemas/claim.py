@@ -14,6 +14,13 @@ class ClaimCreate(BaseModel):
     proof: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
     ]
+    answer: (
+        Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, min_length=1, max_length=500),
+        ]
+        | None
+    ) = None
 
 
 class ClaimResponse(BaseModel):
@@ -23,3 +30,4 @@ class ClaimResponse(BaseModel):
     proof: str
     status: ClaimStatus
     created_at: str
+    answer: str | None = None

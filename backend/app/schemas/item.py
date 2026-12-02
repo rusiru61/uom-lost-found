@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 
 def _text(max_length: int):
@@ -42,6 +42,20 @@ class ItemCreate(BaseModel):
     category: Category
     location: Location
     status: ItemStatus = ItemStatus.LOST
+    # Public question that claimants must answer; the finder judges the answer
+    verification_question: str | None = Field(default=None, max_length=200)
+
+    @field_validator("verification_question")
+    @classmethod
+    def clean_question(cls, value):
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if len(value) < 5:
+            raise ValueError("Verification question is too short")
+        return value
 
 
 class ItemUpdate(BaseModel):
@@ -60,5 +74,6 @@ class ItemResponse(BaseModel):
     location: Location
     status: ItemStatus
     image_url: str | None = None
+    verification_question: str | None = None
     created_by: str
     created_at: str

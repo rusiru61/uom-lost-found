@@ -32,6 +32,11 @@ async def create_claim(item_id: str, data: ClaimCreate, user_id: str) -> dict:
     if item["status"] == ItemStatus.RESOLVED.value:
         raise BadRequestError("Cannot claim a resolved item")
 
+    question = item.get("verification_question")
+
+    if question and not data.answer:
+        raise BadRequestError("Answer the verification question.")
+
     if await db.claims.find_one({"item_id": item_id, "user_id": user_id}):
         raise BadRequestError("Claim already submitted")
 
@@ -41,6 +46,7 @@ async def create_claim(item_id: str, data: ClaimCreate, user_id: str) -> dict:
                 "item_id": item_id,
                 "user_id": user_id,
                 "proof": data.proof,
+                "answer": data.answer if question else None,
                 "status": ClaimStatus.PENDING.value,
                 "created_at": datetime.now(UTC),
             }
