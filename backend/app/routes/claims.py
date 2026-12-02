@@ -1,15 +1,18 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.schemas.claim import ClaimCreate, ClaimResponse
 from app.schemas.pagination import PaginatedResponse
 from app.services import claims as claim_service
 from app.utils.auth import get_current_user
+from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(prefix="/items", tags=["Claims"])
 
 
 @router.post("/{item_id}/claims", response_model=ClaimResponse)
+@limiter.limit("20/hour", key_func=user_or_ip)
 async def create_claim(
+    request: Request,
     item_id: str,
     claim: ClaimCreate,
     user_id: str = Depends(get_current_user),

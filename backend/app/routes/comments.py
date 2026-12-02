@@ -1,15 +1,18 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.schemas.comment import CommentCreate, CommentResponse
 from app.schemas.pagination import PaginatedResponse
 from app.services import comments as comment_service
 from app.utils.auth import get_current_user
+from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(prefix="/items", tags=["Comments"])
 
 
 @router.post("/{item_id}/comments", response_model=CommentResponse)
+@limiter.limit("30/hour", key_func=user_or_ip)
 async def create_comment(
+    request: Request,
     item_id: str,
     comment: CommentCreate,
     user_id: str = Depends(get_current_user),

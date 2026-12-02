@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, UploadFile, Request
 
+from app.utils.rate_limit import limiter, user_or_ip
 from app.schemas.item import (
     ItemCreate,
     ItemResponse,
@@ -16,7 +17,12 @@ router = APIRouter(prefix="/items", tags=["Items"])
 
 
 @router.post("")
-async def create_item(item: ItemCreate, user_id: str = Depends(get_current_user)):
+@limiter.limit("20/hour", key_func=user_or_ip)
+async def create_item(
+    request: Request,
+    item: ItemCreate,
+    user_id: str = Depends(get_current_user),
+):
     return await item_service.create_item(item, user_id)
 
 
@@ -64,7 +70,9 @@ async def resolve_item(item_id: str, user_id: str = Depends(get_current_user)):
 
 
 @router.patch("/{item_id}/image")
+@limiter.limit("30/hour", key_func=user_or_ip)
 async def upload_item_image(
+    request: Request,
     item_id: str,
     file: UploadFile = File(...),
     user_id: str = Depends(get_current_user),
