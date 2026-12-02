@@ -1,0 +1,43 @@
+import { Route, Routes } from "react-router-dom";
+
+import MainLayout from "./layouts/MainLayout";
+import PublicLayout from "./layouts/PublicLayout";
+import ProtectedRoute from "./routes/ProtectedRoute";
+
+import Landing from "./pages/Landing";
+import Home from "./pages/Home";
+import AuthPage from "./pages/AuthPage";
+import CreateItem from "./pages/CreateItem";
+import ItemDetails from "./pages/ItemDetails";
+import NotFound from "./pages/NotFound";
+
+function App() {
+  return (
+    <Routes>
+      {/* layout route: AuthPage stays mounted across /login <-> /register */}
+      <Route element={<AuthPage />}>
+        <Route path="/login" />
+        <Route path="/register" />
+      </Route>
+
+      {/* public marketing shell */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<Landing />} />
+      </Route>
+
+      {/* app shell */}
+      <Route element={<MainLayout />}>
+        <Route path="/browse" element={<Home />} />
+        <Route path="/items/:itemId" element={<ItemDetails />} />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/create-item" element={<CreateItem />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;

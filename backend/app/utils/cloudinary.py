@@ -1,24 +1,58 @@
+import logging
+
 import cloudinary
 import cloudinary.uploader
+from fastapi import UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app.config import (
-    CLOUDINARY_CLOUD_NAME,
     CLOUDINARY_API_KEY,
     CLOUDINARY_API_SECRET,
+    CLOUDINARY_CLOUD_NAME,
 )
+from app.exceptions import BadRequestError, UpstreamError
+
+logger = logging.getLogger(__name__)
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 cloudinary.config(
     cloud_name=CLOUDINARY_CLOUD_NAME,
     api_key=CLOUDINARY_API_KEY,
     api_secret=CLOUDINARY_API_SECRET,
-    secure=True
+    secure=True,
 )
 
 
-async def upload_image(file):
-    result = cloudinary.uploader.upload(
-        file.file,
-        folder="uom-lost-found"
+def _is_supported_image(data: bytes) -> bool:
+    """Check the file's own header bytes: JPEG, PNG or WebP."""
+    return (
+        data.startswith(b"\xff\xd8\xff")
+        or data.startswith(b"\x89PNG\r\n\x1a\n")
+        or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
     )
+
+
+async def upload_image(file: UploadFile) -> str:
+    # Read one byte past the limit so oversized files are detected cheaply
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+
+    if len(data) > MAX_IMAGE_BYTES:
+        raise BadRequestError("Image must be smaller than 5 MB.")
+
+    if not _is_supported_image(data):
+        raise BadRequestError("Use a JPEG, PNG or WebP image.")
+
+    try:
+        result = await run_in_threadpool(
+            lambda: cloudinary.uploader.upload(
+                data,
+                folder="uom-lost-found",
+                resource_type="image",
+            )
+        )
+    except Exception:
+        logger.exception("Cloudinary upload failed")
+        raise UpstreamError("Image upload failed. Try again.")
 
     return result["secure_url"]

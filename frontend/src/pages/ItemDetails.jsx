@@ -1,0 +1,166 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  CalendarDays,
+  MapPin,
+  PackageSearch,
+  Tag,
+} from "lucide-react";
+
+import { getItem } from "../api/items";
+import ClaimForm from "../components/ClaimForm";
+import ClaimReviewPanel from "../components/ClaimReviewPanel";
+import CommentSection from "../components/CommentSection";
+import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
+import EmptyState, { ErrorState } from "../components/ui/EmptyState";
+import Skeleton from "../components/ui/Skeleton";
+
+function formatDate(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function DetailRow({ icon: Icon, children }) {
+  return (
+    <li className="flex items-center gap-3 text-sm">
+      <Icon size={18} className="shrink-0 text-brand-500" />
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function ItemDetails() {
+  const { itemId } = useParams();
+
+  const [item, setItem] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failure, setFailure] = useState(null); // null | "notfound" | "error"
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setFailure(null);
+      try {
+        const data = await getItem(itemId);
+        if (!cancelled) setItem(data);
+      } catch (err) {
+        const code = err.response?.status;
+        if (!cancelled) {
+          setFailure([400, 404, 422].includes(code) ? "notfound" : "error");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [itemId, reloadKey]);
+
+  // Refetch quietly, without showing the loading skeleton
+  async function refreshItem() {
+    try {
+      setItem(await getItem(itemId));
+    } catch {
+      // keep showing the current data
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <Skeleton className="h-80 rounded-card" />
+        <div className="space-y-4 rounded-card border border-line bg-white p-8">
+          <Skeleton className="h-6 w-20" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (failure === "notfound") {
+    return (
+      <EmptyState
+        icon={PackageSearch}
+        title="Item not found"
+        text="It may have been removed, or the link is wrong."
+        action={<Button to="/browse">Browse items</Button>}
+      />
+    );
+  }
+
+  if (failure === "error") {
+    return <ErrorState onRetry={() => setReloadKey((k) => k + 1)} />;
+  }
+
+  const posted = formatDate(item.created_at);
+
+  return (
+    <div className="space-y-6">
+      <Link
+        to="/browse"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-ink"
+      >
+        <ArrowLeft size={16} />
+        Back to browse
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div className="overflow-hidden rounded-card border border-line bg-white">
+          {item.image_url ? (
+            <img
+              src={item.image_url}
+              alt={item.title}
+              className="h-72 w-full object-cover lg:h-full lg:min-h-[420px]"
+            />
+          ) : (
+            <div className="flex h-72 items-center justify-center bg-brand-50 text-brand-500 lg:h-full lg:min-h-[420px]">
+              <PackageSearch size={56} />
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-card border border-line bg-white p-6 md:p-8">
+          <Badge status={item.status} />
+
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight md:text-4xl">
+            {item.title}
+          </h1>
+
+          <ul className="mt-5 space-y-3">
+            <DetailRow icon={MapPin}>{item.location}</DetailRow>
+            {item.category && <DetailRow icon={Tag}>{item.category}</DetailRow>}
+            {posted && <DetailRow icon={CalendarDays}>Posted {posted}</DetailRow>}
+          </ul>
+
+          <p className="mt-6 whitespace-pre-line text-sm leading-relaxed text-muted">
+            {item.description}
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        <ClaimForm itemId={itemId} resolved={item.status === "resolved"} />
+        <ClaimReviewPanel itemId={itemId} onChange={refreshItem} />
+        <CommentSection itemId={itemId} />
+      </div>
+    </div>
+  );
+}
+
+export default ItemDetails;

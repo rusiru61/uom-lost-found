@@ -1,6 +1,7 @@
 from enum import Enum
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 
 class ClaimStatus(str, Enum):
@@ -10,7 +11,9 @@ class ClaimStatus(str, Enum):
 
 
 class ClaimCreate(BaseModel):
-    proof: str
+    proof: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
 
 
 class ClaimResponse(BaseModel):
