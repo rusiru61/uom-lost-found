@@ -4,7 +4,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 
+from app.utils.rate_limit import limiter
 from app.config import CORS_ORIGINS
 from app.db.database import close_db, db, init_db
 from app.db.indexes import create_indexes
@@ -27,6 +29,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="UoM Lost & Found", lifespan=lifespan)
+app.state.limiter = limiter
 
 app.add_middleware(
     CORSMiddleware,
@@ -40,6 +43,14 @@ app.add_middleware(
 @app.exception_handler(AppError)
 async def handle_app_error(request: Request, exc: AppError):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(RateLimitExceeded)
+async def handle_rate_limit(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Too many requests. Wait a minute and try again."},
+    )
 
 
 app.include_router(auth_router)
