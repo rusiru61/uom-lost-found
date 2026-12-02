@@ -4,18 +4,19 @@ import { createClaim } from "../api/claims";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/errors";
 import Button from "./ui/Button";
-import { Field, Textarea } from "./ui/Field";
+import { Field, Input, Textarea } from "./ui/Field";
 import { useToast } from "./ui/Toast";
 
 const card = "rounded-card border border-line bg-white p-6 md:p-8";
 
-function ClaimForm({ itemId, resolved = false }) {
+function ClaimForm({ itemId, resolved = false, question = null }) {
   const { isAuthenticated } = useAuth();
   const toast = useToast();
 
   const [proof, setProof] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [answer, setAnswer] = useState("");
 
   if (resolved) {
     return (
@@ -55,11 +56,14 @@ function ClaimForm({ itemId, resolved = false }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!proof.trim()) return;
+    if (!proof.trim() || (question && !answer.trim())) return;
 
     setLoading(true);
     try {
-      await createClaim(itemId, { proof: proof.trim() });
+      await createClaim(itemId, {
+        proof: proof.trim(),
+        ...(question ? { answer: answer.trim() } : {}),
+      });
       toast.success("Claim sent");
       setSubmitted(true);
     } catch (err) {
@@ -76,6 +80,23 @@ function ClaimForm({ itemId, resolved = false }) {
         Describe details only the real owner would know.
       </p>
 
+      {question && (
+        <div className="mt-5">
+          <Field
+            label={question}
+            htmlFor="claim-answer"
+            hint="The finder asked this to check you're the owner."
+          >
+            <Input
+              id="claim-answer"
+              maxLength={500}
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+            />
+          </Field>
+        </div>
+      )}
+
       <div className="mt-5">
         <Field label="Proof of ownership" htmlFor="claim-proof">
           <Textarea
@@ -90,7 +111,7 @@ function ClaimForm({ itemId, resolved = false }) {
 
       <Button
         type="submit"
-        disabled={loading || !proof.trim()}
+        disabled={loading || !proof.trim() || (question && !answer.trim())}
         className="mt-5"
       >
         {loading ? "Sending..." : "Send claim"}

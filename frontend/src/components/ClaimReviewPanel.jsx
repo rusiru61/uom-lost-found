@@ -63,6 +63,15 @@ function ClaimReviewPanel({ itemId, onChange }) {
               </span>
             </div>
 
+            {claim.answer && (
+              <div className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm">
+                <p className="text-xs font-semibold text-brand-600">
+                  Answer to your question
+                </p>
+                <p className="mt-0.5 whitespace-pre-line">{claim.answer}</p>
+              </div>
+            )}
+
             <p className="mt-3 whitespace-pre-line text-sm">{claim.proof}</p>
 
             {claim.status === "pending" && (
