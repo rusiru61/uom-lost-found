@@ -155,7 +155,11 @@ function ItemDetails() {
       </div>
 
       <div className="space-y-6">
-        <ClaimForm itemId={itemId} resolved={item.status === "resolved"} />
+        <ClaimForm
+          itemId={itemId}
+          resolved={item.status === "resolved"}
+          question={item.verification_question}
+        />
         <ClaimReviewPanel itemId={itemId} onChange={refreshItem} />
         <CommentSection itemId={itemId} />
       </div>

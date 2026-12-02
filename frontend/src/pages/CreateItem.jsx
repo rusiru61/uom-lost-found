@@ -32,6 +32,7 @@ function CreateItem() {
     category: CATEGORIES[0],
     location: LOCATIONS[0],
     status: "lost",
+    verification_question: "",
   });
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -79,6 +80,10 @@ function CreateItem() {
     const next = {};
     if (!form.title.trim()) next.title = "Add a short title.";
     if (!form.description.trim()) next.description = "Describe the item.";
+    const q = form.verification_question.trim();
+    if (form.status === "found" && q && q.length < 5) {
+      next.verification_question = "Make the question a bit longer.";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -89,10 +94,16 @@ function CreateItem() {
 
     setLoading(true);
     try {
+      const { verification_question, ...rest } = form;
+      const question = verification_question.trim();
+
       const item = await createItem({
-        ...form,
+        ...rest,
         title: form.title.trim(),
         description: form.description.trim(),
+        ...(form.status === "found" && question
+          ? { verification_question: question }
+          : {}),
       });
 
       let imageProblem = "";
@@ -169,7 +180,7 @@ function CreateItem() {
           label="Description"
           htmlFor="description"
           error={errors.description}
-          hint="Mention colour, brand and where exactly. Keep one detail back to check claims."
+          hint="Mention colour, brand and where exactly. Leave out one detail only the owner would know."
         >
           <Textarea
             id="description"
@@ -196,6 +207,23 @@ function CreateItem() {
             </Select>
           </Field>
         </div>
+
+        {form.status === "found" && (
+          <Field
+            label="Verification question (optional)"
+            htmlFor="verification_question"
+            error={errors.verification_question}
+            hint="Ask something only the owner would know, like what sticker is on the back. Claimants must answer it."
+          >
+            <Input
+              id="verification_question"
+              maxLength={200}
+              placeholder="e.g. What sticker is on the back?"
+              value={form.verification_question}
+              onChange={set("verification_question")}
+            />
+          </Field>
+        )}
 
         <Field label="Photo (optional)" htmlFor="item-image" error={errors.image}>
           <input

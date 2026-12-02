@@ -11,3 +11,25 @@ def unique_user():
         "email": unique_email(),
         "password": "Password123"
     }
+
+
+def auth_headers(client):
+    user = unique_user()
+    client.post("/auth/register", json=user)
+    login = client.post(
+        "/auth/login",
+        json={"email": user["email"], "password": user["password"]},
+    )
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def item_payload(**overrides):
+    payload = {
+        "title": "Black wallet",
+        "description": "Found near the canteen",
+        "category": "Other",
+        "location": "Canteen",
+        "status": "found",
+    }
+    payload.update(overrides)
+    return payload

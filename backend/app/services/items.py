@@ -35,6 +35,7 @@ async def create_item(data: ItemCreate, user_id: str) -> dict:
             "location": data.location.value,
             "status": data.status.value,
             "image_url": None,
+            "verification_question": data.verification_question,
             "created_by": user_id,
             "created_at": datetime.now(UTC),
         }
