@@ -53,8 +53,8 @@ function CreateItem() {
     e.target.value = ""; // lets the same file be picked again later
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setErrors((er) => ({ ...er, image: "Choose an image file." }));
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setErrors((er) => ({ ...er, image: "Use a JPEG, PNG or WebP image." }));
       return;
     }
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
@@ -95,17 +95,18 @@ function CreateItem() {
         description: form.description.trim(),
       });
 
-      let imageFailed = false;
+      let imageProblem = "";
       if (image && item.item_id) {
         try {
           await uploadItemImage(item.item_id, image);
-        } catch {
-          imageFailed = true;
+        } catch (err) {
+          imageProblem = err.response?.data?.detail;
+          if (typeof imageProblem !== "string") imageProblem = "Try adding it again.";
         }
       }
 
-      if (imageFailed) {
-        toast.error("Item posted, but the photo didn't upload.");
+      if (imageProblem) {
+        toast.error(`Item posted, but the photo didn't upload. ${imageProblem}`);
       } else {
         toast.success("Item posted");
       }
@@ -200,7 +201,7 @@ function CreateItem() {
           <input
             id="item-image"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             onChange={handleImageChange}
             className="peer sr-only"
           />

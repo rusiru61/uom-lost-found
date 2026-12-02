@@ -100,3 +100,11 @@ async def create_indexes():
         ],
         name="comment_duplicate_detection"
     )
+
+    # Database-level guarantee: at most one approved claim per item
+    await db.claims.create_index(
+        [("item_id", 1), ("status", -1)],
+        unique=True,
+        partialFilterExpression={"status": "approved"},
+        name="one_approved_claim_per_item",
+    )

@@ -22,3 +22,7 @@ class ForbiddenError(AppError):
 
 class NotFoundError(AppError):
     status_code = 404
+
+
+class UpstreamError(AppError):
+    status_code = 502

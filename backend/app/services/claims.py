@@ -83,10 +83,13 @@ async def approve_claim(item_id: str, claim_id: str, user_id: str) -> dict:
     ):
         raise BadRequestError("Item already has an approved claim")
 
-    await db.claims.update_one(
-        {"_id": claim["_id"]},
-        {"$set": {"status": ClaimStatus.APPROVED.value}},
-    )
+    try:
+        await db.claims.update_one(
+            {"_id": claim["_id"]},
+            {"$set": {"status": ClaimStatus.APPROVED.value}},
+        )
+    except DuplicateKeyError:
+        raise BadRequestError("Item already has an approved claim")
 
     await db.claims.update_many(
         {
