@@ -13,29 +13,34 @@ function ClaimReviewPanel({ itemId, onChange }) {
   const [claims, setClaims] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState(null);
-
-  async function loadClaims() {
-    try {
-      const data = await getClaims(itemId);
-      setClaims(data.items);
-    } catch {
-      // Non-owners are refused by the API, so they simply see no panel
-      setClaims([]);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    loadClaims();
-  }, [itemId]);
+    let cancelled = false;
+
+    getClaims(itemId)
+      .then((data) => {
+        if (!cancelled) setClaims(data.items);
+      })
+      .catch(() => {
+        // Non-owners are refused by the API, so they simply see no panel
+        if (!cancelled) setClaims([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [itemId, reloadKey]);
 
   async function decide(claim, action, doneMessage) {
     setActingId(claim.id);
     try {
       await action(itemId, claim.id);
       toast.success(doneMessage);
-      await loadClaims();
+      setReloadKey((k) => k + 1);
       onChange?.();
     } catch (err) {
       toast.error(getErrorMessage(err, "Couldn't update this claim. Try again."));
