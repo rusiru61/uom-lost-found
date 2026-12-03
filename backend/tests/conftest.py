@@ -1,6 +1,9 @@
 import os
 
+# Must be set before the app is imported
 os.environ["TESTING"] = "true"
+os.environ["CREATE_INDEXES"] = "true"
+os.environ["DATABASE_NAME"] = "uom_lost_found_test"
 
 import pytest
 

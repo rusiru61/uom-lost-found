@@ -20,7 +20,7 @@ from app.routes.items import router as items_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    if os.getenv("TESTING") != "true":
+    if os.getenv("TESTING") != "true" or os.getenv("CREATE_INDEXES") == "true":
         await create_indexes()
     try:
         yield
