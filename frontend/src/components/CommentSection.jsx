@@ -29,14 +29,13 @@ function CommentSection({ itemId }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setFailed(false);
 
     getComments(itemId, { page: 1, page_size: PAGE_SIZE })
       .then((data) => {
         if (cancelled) return;
         setComments(data.items);
         setNextPage(data.has_next ? data.next_page : null);
+        setFailed(false);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -118,7 +117,11 @@ function CommentSection({ itemId }) {
         {failed ? (
           <ErrorState
             text="We couldn't load the comments."
-            onRetry={() => setReloadKey((k) => k + 1)}
+            onRetry={() => {
+              setFailed(false);
+              setLoading(true);
+              setReloadKey((k) => k + 1);
+            }}
           />
         ) : loading && comments.length === 0 ? (
           <div className="space-y-3">
