@@ -26,36 +26,32 @@ const steps = [
 function Landing() {
   return (
     <>
-      <section className="grid flex-1 items-center gap-10 px-6 pb-12 pt-4 md:px-10 lg:grid-cols-2">
-        <div>
-          <h1 className="text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
-            Lost something on campus?{" "}
-            <span className="text-brand-gradient">Get it back.</span>
-          </h1>
+      <section className="flex flex-col items-center px-6 pb-14 pt-6 text-center md:px-10 md:pb-20 md:pt-12">
+        <h1 className="max-w-4xl text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
+          Lost something on campus?{" "}
+          <span className="text-brand-gradient">Get it back.</span>
+        </h1>
 
-          <p className="mt-6 max-w-md text-base text-muted md:text-lg">
-            Post what you lost or found around EOE, E1, the canteen and the
-            hostels. Owners claim items with proof, so things reach the right
-            person.
-          </p>
+        <p className="mt-6 max-w-xl text-base text-muted md:text-lg">
+          Post what you lost or found around EOE, E1, the canteen and the
+          hostels. Owners claim items with proof, so things reach the right
+          person.
+        </p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button to="/browse" size="lg">
-              Browse items
-            </Button>
-            <Button to="/create-item" variant="secondary" size="lg">
-              Post an item
-            </Button>
-          </div>
-
-          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
-            <li>Free for UoM students</li>
-            <li>Posting takes a minute</li>
-            <li>Claims need proof</li>
-          </ul>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button to="/browse" size="lg">
+            Browse items
+          </Button>
+          <Button to="/create-item" variant="secondary" size="lg">
+            Post an item
+          </Button>
         </div>
 
-        <LatestItems />
+        <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs text-muted">
+          <li>Free for UoM students</li>
+          <li>Posting takes a minute</li>
+          <li>Claims need proof</li>
+        </ul>
       </section>
 
       <section className="grid gap-4 px-6 pb-10 md:grid-cols-3 md:px-10">
@@ -72,6 +68,8 @@ function Landing() {
           </div>
         ))}
       </section>
+
+      <LatestItems />
 
       <section className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-6 md:px-10">
         <p className="mr-2 text-sm font-semibold">Search by campus spot</p>
