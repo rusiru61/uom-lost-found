@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { Home, LogIn, LogOut, PlusCircle, Search } from "lucide-react";
+import { ClipboardList, Home, LogIn, LogOut, PlusCircle, Search } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
@@ -10,6 +10,7 @@ const links = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/browse", label: "Browse", icon: Search },
   { to: "/create-item", label: "Post", icon: PlusCircle, authOnly: true },
+  { to: "/my-activity", label: "Activity", icon: ClipboardList, authOnly: true },
 ];
 
 function Navbar() {

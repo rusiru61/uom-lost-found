@@ -11,6 +11,7 @@ import CreateItem from "./pages/CreateItem";
 import ItemDetails from "./pages/ItemDetails";
 import NotFound from "./pages/NotFound";
 import EditItem from "./pages/EditItem";
+import MyActivity from "./pages/MyActivity";
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/create-item" element={<CreateItem />} />
           <Route path="/items/:itemId/edit" element={<EditItem />} />
+          <Route path="/my-activity" element={<MyActivity />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

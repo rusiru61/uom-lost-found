@@ -108,3 +108,13 @@ async def create_indexes():
         partialFilterExpression={"status": "approved"},
         name="one_approved_claim_per_item",
     )
+
+    await db.items.create_index(
+        [("created_by", 1), ("created_at", -1)],
+        name="my_items_index",
+    )
+
+    await db.claims.create_index(
+        [("user_id", 1), ("created_at", -1)],
+        name="my_claims_index",
+    )
