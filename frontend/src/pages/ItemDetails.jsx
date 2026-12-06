@@ -18,6 +18,7 @@ import EmptyState, { ErrorState } from "../components/ui/EmptyState";
 import Skeleton from "../components/ui/Skeleton";
 import OwnerActions from "../components/OwnerActions";
 import { useAuth } from "../context/AuthContext";
+import HandoverCard from "../components/HandoverCard";
 
 function formatDate(value) {
   if (!value) return null;
@@ -41,7 +42,7 @@ function DetailRow({ icon: Icon, children }) {
 
 function ItemDetails() {
   const { itemId } = useParams();
-  const { userId } = useAuth();
+  const { userId, isAuthenticated } = useAuth();
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState(null); // null | "notfound" | "error"
@@ -158,6 +159,9 @@ function ItemDetails() {
       </div>
 
       <div className="space-y-6">
+        {isAuthenticated && item.status === "resolved" && (
+          <HandoverCard key={itemId} itemId={itemId} />
+        )}
         {isOwner ? (
           <OwnerActions item={item} onChanged={refreshItem} />
         ) : (

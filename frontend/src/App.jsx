@@ -12,6 +12,7 @@ import ItemDetails from "./pages/ItemDetails";
 import NotFound from "./pages/NotFound";
 import EditItem from "./pages/EditItem";
 import MyActivity from "./pages/MyActivity";
+import Profile from "./pages/Profile";
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
           <Route path="/create-item" element={<CreateItem />} />
           <Route path="/items/:itemId/edit" element={<EditItem />} />
           <Route path="/my-activity" element={<MyActivity />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

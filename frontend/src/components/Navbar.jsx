@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { ClipboardList, Home, LogIn, LogOut, PlusCircle, Search } from "lucide-react";
+import { ClipboardList, Home, LogIn, PlusCircle, Search, User } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
@@ -11,6 +11,7 @@ const links = [
   { to: "/browse", label: "Browse", icon: Search },
   { to: "/create-item", label: "Post", icon: PlusCircle, authOnly: true },
   { to: "/my-activity", label: "Activity", icon: ClipboardList, authOnly: true },
+  { to: "/profile", label: "Profile", icon: User, authOnly: true },
 ];
 
 function Navbar() {
@@ -80,16 +81,7 @@ function Navbar() {
             </NavLink>
           ))}
 
-          {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex flex-1 flex-col items-center gap-1 py-2 text-xs font-semibold text-muted"
-            >
-              <LogOut size={22} />
-              Log out
-            </button>
-          ) : (
+          {!isAuthenticated && (
             <NavLink to="/login" className={tabLink}>
               <LogIn size={22} />
               Log in

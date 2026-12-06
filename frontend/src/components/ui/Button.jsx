@@ -20,6 +20,7 @@ const sizes = {
 /** Renders a router <Link> when `to` is passed, otherwise a <button>. */
 function Button({
   to,
+  href,
   variant = "primary",
   size = "md",
   className = "",
@@ -27,6 +28,14 @@ function Button({
   ...props
 }) {
   const classes = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
+
+  if (href) {
+    return (
+      <a href={href} className={classes} {...props}>
+        {children}
+      </a>
+    );
+  }
 
   if (to) {
     return (

@@ -9,3 +9,11 @@ export function formatDateTime(value) {
     minute: "2-digit",
   });
 }
+
+/** Digits-only international number for wa.me links (assumes Sri Lanka for local numbers). */
+export function toWhatsAppNumber(phone) {
+  const digits = phone.replace(/\D/g, "");
+  if (phone.trim().startsWith("+")) return digits;
+  if (digits.startsWith("0")) return `94${digits.slice(1)}`;
+  return digits;
+}
