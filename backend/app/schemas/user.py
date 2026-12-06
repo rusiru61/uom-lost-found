@@ -1,6 +1,13 @@
+import re
 from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    EmailStr,
+    Field,
+    StringConstraints,
+    field_validator,
+)
 
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
@@ -17,3 +24,27 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(max_length=72)
+
+
+class ProfileUpdate(BaseModel):
+    name: Name
+    phone: str | None = None
+
+    @field_validator("phone")
+    @classmethod
+    def clean_phone(cls, value):
+        if value is None:
+            return None
+        cleaned = re.sub(r"[\s\-().]", "", value)
+        if not cleaned:
+            return None
+        if not re.fullmatch(r"\+?\d{9,15}", cleaned):
+            raise ValueError("Enter a valid phone number")
+        return cleaned
+
+
+class ProfileResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    phone: str | None = None

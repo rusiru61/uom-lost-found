@@ -5,6 +5,8 @@ from app.schemas.item import ItemStatus
 from app.schemas.pagination import PaginatedResponse
 from app.services import activity as activity_service
 from app.utils.auth import get_current_user
+from app.schemas.user import ProfileResponse, ProfileUpdate
+from app.services import profile as profile_service
 
 router = APIRouter(prefix="/me", tags=["My activity"])
 
@@ -35,3 +37,16 @@ async def my_claims(
     return await activity_service.list_my_claims(
         user_id, page=page, page_size=page_size
     )
+
+
+@router.get("/profile", response_model=ProfileResponse)
+async def my_profile(user_id: str = Depends(get_current_user)):
+    return await profile_service.get_profile(user_id)
+
+
+@router.put("/profile", response_model=ProfileResponse)
+async def update_my_profile(
+    data: ProfileUpdate,
+    user_id: str = Depends(get_current_user),
+):
+    return await profile_service.update_profile(user_id, data)
