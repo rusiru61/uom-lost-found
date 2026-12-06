@@ -63,3 +63,18 @@ export async function uploadItemImage(
 
   return response.data;
 }
+
+export async function updateItem(itemId, payload) {
+  const response = await api.put(`/items/${itemId}`, payload);
+  return response.data;
+}
+
+export async function deleteItem(itemId) {
+  const response = await api.delete(`/items/${itemId}`);
+  return response.data;
+}
+
+export async function resolveItem(itemId) {
+  const response = await api.patch(`/items/${itemId}/resolve`);
+  return response.data;
+}

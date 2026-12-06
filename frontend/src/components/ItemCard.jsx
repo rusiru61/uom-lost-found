@@ -3,6 +3,7 @@ import { MapPin, PackageSearch } from "lucide-react";
 
 import Badge from "./ui/Badge";
 import Skeleton from "./ui/Skeleton";
+import { useAuth } from "../context/AuthContext";
 
 /** Loading placeholder with the same footprint as ItemCard. */
 export function ItemCardSkeleton() {
@@ -19,6 +20,8 @@ export function ItemCardSkeleton() {
 }
 
 function ItemCard({ item }) {
+  const { userId } = useAuth();
+  const mine = !!userId && item.created_by === userId;
   return (
     <Link
       to={`/items/${item.id}`}
@@ -39,7 +42,14 @@ function ItemCard({ item }) {
 
       <div className="p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <Badge status={item.status} />
+          <span className="flex items-center gap-2">
+            <Badge status={item.status} />
+            {mine && (
+              <span className="rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-white">
+                Yours
+              </span>
+            )}
+          </span>
 
           <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
             <MapPin size={14} className="shrink-0" />
