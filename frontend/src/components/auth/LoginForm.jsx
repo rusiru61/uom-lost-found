@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { faceReveal, fadeUp } from "../../animations/authAnimations";
-import { login as loginRequest } from "../../api/auth";
+import { login as loginRequest, resendVerification } from "../../api/auth";
 import { useAuth } from "../../context/AuthContext";
 import { getErrorMessage } from "../../lib/errors";
 import { useToast } from "../ui/Toast";
@@ -18,13 +18,14 @@ function LoginForm({ active, onSwitch }) {
   const location = useLocation();
   const toast = useToast();
   const { login } = useAuth();
-
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [unverified, setUnverified] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setUnverified(false);
     setError("");
 
     if (!form.email.trim() || !form.password) {
@@ -42,9 +43,19 @@ function LoginForm({ active, onSwitch }) {
       toast.success("Welcome back");
       navigate(location.state?.from?.pathname || "/browse", { replace: true });
     } catch (err) {
+      setUnverified(err.response?.status === 403);
       setError(getErrorMessage(err, "Login failed. Check your email and password."));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResend() {
+    try {
+      await resendVerification(form.email.trim());
+      toast.success("If that account needs verifying, a new link is on its way.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't send the email. Try again."));
     }
   }
 
@@ -83,6 +94,15 @@ function LoginForm({ active, onSwitch }) {
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
 
+        <div style={{ textAlign: "right", marginTop: -8 }}>
+          <Link
+            to="/forgot-password"
+            className="text-sm font-semibold text-brand-600 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
         <AuthButton loading={loading}>Log in</AuthButton>
 
         {error && (
@@ -95,6 +115,16 @@ function LoginForm({ active, onSwitch }) {
           >
             {error}
           </motion.p>
+        )}
+
+        {unverified && (
+          <button
+            type="button"
+            onClick={handleResend}
+            className="self-center text-sm font-semibold text-brand-600 hover:underline"
+          >
+            Resend verification email
+          </button>
         )}
 
         <motion.div

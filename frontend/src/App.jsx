@@ -13,6 +13,9 @@ import NotFound from "./pages/NotFound";
 import EditItem from "./pages/EditItem";
 import MyActivity from "./pages/MyActivity";
 import Profile from "./pages/Profile";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import VerifyEmail from "./pages/VerifyEmail";
 
 function App() {
   return (
@@ -22,6 +25,10 @@ function App() {
         <Route path="/login" />
         <Route path="/register" />
       </Route>
+
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* public marketing shell */}
       <Route element={<PublicLayout />}>
