@@ -8,8 +8,25 @@ os.environ["DATABASE_NAME"] = "uom_lost_found_test"
 import pytest
 
 from fastapi.testclient import TestClient
+from pymongo import MongoClient
 
+from app.config import DATABASE_NAME, MONGO_URL
 from app.main import app
+
+
+@pytest.fixture(scope="session", autouse=True)
+def clean_test_database():
+    """Start every test run from an empty database."""
+    assert DATABASE_NAME.endswith("_test"), "Refusing to wipe a non-test database"
+
+    mongo = MongoClient(MONGO_URL)
+    database = mongo[DATABASE_NAME]
+
+    for name in database.list_collection_names():
+        database.drop_collection(name)
+
+    yield
+    mongo.close()
 
 
 @pytest.fixture
