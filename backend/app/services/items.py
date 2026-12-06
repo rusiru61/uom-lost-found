@@ -9,6 +9,7 @@ from app.utils.cloudinary import upload_image
 from app.utils.item_mapper import map_item
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
+from app.schemas.claim import ClaimStatus
 
 
 async def get_item_or_404(item_id: str) -> dict:
@@ -126,6 +127,12 @@ async def resolve_item(item_id: str, user_id: str) -> dict:
     await db.items.update_one(
         {"_id": item["_id"]},
         {"$set": {"status": ItemStatus.RESOLVED.value}},
+    )
+
+    # Nobody can win a claim on a closed item
+    await db.claims.update_many(
+        {"item_id": item_id, "status": ClaimStatus.PENDING.value},
+        {"$set": {"status": ClaimStatus.REJECTED.value}},
     )
 
     return {"message": "Item marked as resolved"}

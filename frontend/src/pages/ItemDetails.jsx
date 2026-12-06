@@ -16,6 +16,8 @@ import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import EmptyState, { ErrorState } from "../components/ui/EmptyState";
 import Skeleton from "../components/ui/Skeleton";
+import OwnerActions from "../components/OwnerActions";
+import { useAuth } from "../context/AuthContext";
 
 function formatDate(value) {
   if (!value) return null;
@@ -39,7 +41,7 @@ function DetailRow({ icon: Icon, children }) {
 
 function ItemDetails() {
   const { itemId } = useParams();
-
+  const { userId } = useAuth();
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState(null); // null | "notfound" | "error"
@@ -108,6 +110,7 @@ function ItemDetails() {
     return <ErrorState onRetry={() => setReloadKey((k) => k + 1)} />;
   }
 
+  const isOwner = !!userId && item.created_by === userId;
   const posted = formatDate(item.created_at);
 
   return (
@@ -155,13 +158,21 @@ function ItemDetails() {
       </div>
 
       <div className="space-y-6">
-        <ClaimForm
-          key={itemId}
+        {isOwner ? (
+          <OwnerActions item={item} onChanged={refreshItem} />
+        ) : (
+          <ClaimForm
+            key={itemId}
+            itemId={itemId}
+            resolved={item.status === "resolved"}
+            question={item.verification_question}
+          />
+        )}
+        <ClaimReviewPanel
+          key={`${itemId}-${item.status}`}
           itemId={itemId}
-          resolved={item.status === "resolved"}
-          question={item.verification_question}
+          onChange={refreshItem}
         />
-        <ClaimReviewPanel key={itemId} itemId={itemId} onChange={refreshItem} />
         <CommentSection key={itemId} itemId={itemId} />
       </div>
     </div>

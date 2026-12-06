@@ -10,9 +10,30 @@ import {
 const TOKEN_KEY = "access_token";
 const AuthContext = createContext(null);
 
+/** Reads the (unverified) payload of a JWT. The server does the real check. */
+function parseToken(token) {
+  if (!token) return null;
+  try {
+    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(part));
+  } catch {
+    return null;
+  }
+}
+
 function readToken() {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return null;
+
+    const payload = parseToken(token);
+    const expired = payload?.exp && payload.exp * 1000 < Date.now();
+
+    if (!payload || expired) {
+      localStorage.removeItem(TOKEN_KEY);
+      return null;
+    }
+    return token;
   } catch {
     return null;
   }
@@ -42,7 +63,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ token, login, logout, isAuthenticated: !!token }),
+    () => ({
+      token,
+      userId: parseToken(token)?.sub ?? null,
+      login,
+      logout,
+      isAuthenticated: !!token,
+    }),
     [token, login, logout]
   );
 
