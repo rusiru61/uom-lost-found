@@ -47,3 +47,8 @@ export async function rejectClaim(
 
   return response.data;
 }
+
+export async function getHandover(itemId) {
+  const response = await api.get(`/items/${itemId}/handover`);
+  return response.data;
+}

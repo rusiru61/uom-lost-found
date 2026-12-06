@@ -7,6 +7,8 @@ import PagedList from "../components/PagedList";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import { STATUSES } from "../lib/constants";
+import { Link } from "react-router-dom";
+import { getProfile } from "../api/profile";
 
 const TABS = [
   { id: "posts", label: "My posts" },
@@ -32,6 +34,7 @@ function MyActivity() {
   const [tab, setTab] = useState("posts");
   const [status, setStatus] = useState("");
   const [summary, setSummary] = useState(null);
+  const [needsContact, setNeedsContact] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +42,12 @@ function MyActivity() {
     getMySummary()
       .then((data) => {
         if (!cancelled) setSummary(data);
+      })
+      .catch(() => {});
+
+    getProfile()
+      .then((profile) => {
+        if (!cancelled) setNeedsContact(!profile.phone);
       })
       .catch(() => {});
 
@@ -62,6 +71,18 @@ function MyActivity() {
       <p className="mt-2 text-muted">
         Your posts, the claims you sent, and claims waiting for your review.
       </p>
+
+      {needsContact && (
+        <div className="mt-6 rounded-2xl bg-brand-50 px-4 py-3 text-sm">
+          Add a contact number so people can reach you after a claim is approved.{" "}
+          <Link
+            to="/profile"
+            className="font-semibold text-brand-600 hover:underline"
+          >
+            Add it in your profile
+          </Link>
+        </div>
+      )}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Stat label="Items you posted" value={summary?.items ?? "–"} />

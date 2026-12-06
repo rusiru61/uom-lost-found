@@ -5,6 +5,8 @@ from app.schemas.pagination import PaginatedResponse
 from app.services import claims as claim_service
 from app.utils.auth import get_current_user
 from app.utils.rate_limit import limiter, user_or_ip
+from app.schemas.handover import HandoverResponse
+from app.services import handover as handover_service
 
 router = APIRouter(prefix="/items", tags=["Claims"])
 
@@ -48,3 +50,8 @@ async def reject_claim(
     user_id: str = Depends(get_current_user),
 ):
     return await claim_service.reject_claim(item_id, claim_id, user_id)
+
+
+@router.get("/{item_id}/handover", response_model=HandoverResponse)
+async def get_handover(item_id: str, user_id: str = Depends(get_current_user)):
+    return await handover_service.get_handover(item_id, user_id)
