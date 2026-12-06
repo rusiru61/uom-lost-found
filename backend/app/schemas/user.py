@@ -48,3 +48,16 @@ class ProfileResponse(BaseModel):
     name: str
     email: str
     phone: str | None = None
+
+
+class EmailRequest(BaseModel):
+    email: EmailStr
+
+
+class TokenRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
+class PasswordReset(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    password: str = Field(min_length=8, max_length=72)
