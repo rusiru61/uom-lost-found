@@ -118,3 +118,7 @@ async def create_indexes():
         [("user_id", 1), ("created_at", -1)],
         name="my_claims_index",
     )
+
+    await db.email_tokens.create_index("token_hash", unique=True)
+    await db.email_tokens.create_index("expires_at", expireAfterSeconds=0)
+    await db.email_tokens.create_index([("user_id", 1), ("purpose", 1)])

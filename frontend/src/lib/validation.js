@@ -1,5 +1,5 @@
 const UNI_DOMAINS = ["uom.lk", "students.mrt.ac.lk", "mrt.ac.lk"];
-const REQUIRE_UNI_EMAIL = import.meta.env.VITE_REQUIRE_UNI_EMAIL === "true";
+export const REQUIRE_UNI_EMAIL = import.meta.env.VITE_REQUIRE_UNI_EMAIL === "true";
 
 export const MIN_PASSWORD = 8;
 

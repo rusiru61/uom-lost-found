@@ -29,3 +29,19 @@ CORS_ORIGINS = [
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
+
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+
+BREVO_API_KEY = os.getenv("BREVO_API_KEY")
+MAIL_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL")
+MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "UoM Lost & Found")
+
+
+# Read at call time (not import time) so tests can switch them on and off
+def email_verification_required() -> bool:
+    return os.getenv("REQUIRE_EMAIL_VERIFICATION", "false").lower() == "true"
+
+
+def allowed_email_domains() -> list[str]:
+    raw = os.getenv("ALLOWED_EMAIL_DOMAINS", "")
+    return [d.strip().lower() for d in raw.split(",") if d.strip()]

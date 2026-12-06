@@ -4,6 +4,8 @@ import os
 os.environ["TESTING"] = "true"
 os.environ["CREATE_INDEXES"] = "true"
 os.environ["DATABASE_NAME"] = "uom_lost_found_test"
+os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
+os.environ["ALLOWED_EMAIL_DOMAINS"] = ""
 
 import pytest
 

@@ -4,7 +4,11 @@ import { motion } from "framer-motion";
 import { faceReveal, fadeUp } from "../../animations/authAnimations";
 import { register } from "../../api/auth";
 import { getErrorMessage } from "../../lib/errors";
-import { validateEmail, validatePassword } from "../../lib/validation";
+import {
+  REQUIRE_UNI_EMAIL,
+  validateEmail,
+  validatePassword,
+} from "../../lib/validation";
 import { useToast } from "../ui/Toast";
 
 import AuthHeader from "./AuthHeader";
@@ -39,13 +43,17 @@ function RegisterForm({ active, onSwitch }) {
 
     setLoading(true);
     try {
-      await register({
+      const result = await register({
         name: form.name.trim(),
         email: form.email.trim(),
         password: form.password,
       });
 
-      toast.success("Account created. Log in to continue.");
+      toast.success(
+        result.verification_required
+          ? "Account created. Check your email (and spam folder) to verify it."
+          : "Account created. Log in to continue."
+      );
       setForm(EMPTY);
       setConfirm("");
       onSwitch();
@@ -83,7 +91,7 @@ function RegisterForm({ active, onSwitch }) {
         />
 
         <AuthField
-          label="University email"
+          label={REQUIRE_UNI_EMAIL ? "University email" : "Email"}
           name="email"
           type="email"
           autoComplete="email"

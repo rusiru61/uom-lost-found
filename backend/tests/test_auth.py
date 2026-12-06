@@ -12,7 +12,8 @@ def test_register_user_success(client):
     assert response.status_code == 200
 
     assert response.json() == {
-        "message": "User registered successfully"
+        "message": "User registered successfully",
+        "verification_required": False
     }
 
 
