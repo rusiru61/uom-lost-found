@@ -1,7 +1,9 @@
 from datetime import UTC, datetime
 
 from pymongo.errors import DuplicateKeyError
+from fastapi import BackgroundTasks
 
+from app.services import notifications
 from app.db.database import db
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.claim import ClaimCreate, ClaimStatus
@@ -23,7 +25,9 @@ async def _get_claim_for_item(item_id: str, claim_id: str) -> dict:
     return claim
 
 
-async def create_claim(item_id: str, data: ClaimCreate, user_id: str) -> dict:
+async def create_claim(
+    item_id: str, data: ClaimCreate, user_id: str, background_tasks: BackgroundTasks
+) -> dict:
     item = await get_item_or_404(item_id)
 
     if item["created_by"] == user_id:
@@ -54,6 +58,13 @@ async def create_claim(item_id: str, data: ClaimCreate, user_id: str) -> dict:
     except DuplicateKeyError:
         raise BadRequestError("Claim already submitted for this item")
 
+    background_tasks.add_task(
+        notifications.notify_claim_received,
+        item["created_by"],
+        item_id,
+        item["title"],
+    )
+
     created = await db.claims.find_one({"_id": result.inserted_id})
     return map_claim(created)
 
@@ -80,7 +91,9 @@ async def list_claims(item_id: str, user_id: str, *, page: int, page_size: int):
     )
 
 
-async def approve_claim(item_id: str, claim_id: str, user_id: str) -> dict:
+async def approve_claim(
+    item_id: str, claim_id: str, user_id: str, background_tasks: BackgroundTasks
+) -> dict:
     item = await get_owned_item(item_id, user_id)
     claim = await _get_claim_for_item(item_id, claim_id)
 
@@ -88,6 +101,16 @@ async def approve_claim(item_id: str, claim_id: str, user_id: str) -> dict:
         {"item_id": item_id, "status": ClaimStatus.APPROVED.value}
     ):
         raise BadRequestError("Item already has an approved claim")
+
+    # Remember who is about to be turned down, so we can tell them
+    others = await db.claims.find(
+        {
+            "item_id": item_id,
+            "_id": {"$ne": claim["_id"]},
+            "status": ClaimStatus.PENDING.value,
+        },
+        projection={"user_id": 1},
+    ).to_list(length=None)
 
     try:
         await db.claims.update_one(
@@ -111,19 +134,36 @@ async def approve_claim(item_id: str, claim_id: str, user_id: str) -> dict:
         {"$set": {"status": ItemStatus.RESOLVED.value}},
     )
 
+    background_tasks.add_task(
+        notifications.notify_claim_approved, claim["user_id"], item_id, item["title"]
+    )
+    for other in others:
+        background_tasks.add_task(
+            notifications.notify_claim_rejected, other["user_id"], item_id, item["title"]
+        )
+
     return {"message": "Claim approved and item resolved"}
 
 
-async def reject_claim(item_id: str, claim_id: str, user_id: str) -> dict:
-    await get_owned_item(item_id, user_id)
+async def reject_claim(
+    item_id: str, claim_id: str, user_id: str, background_tasks: BackgroundTasks
+) -> dict:
+    item = await get_owned_item(item_id, user_id)
     claim = await _get_claim_for_item(item_id, claim_id)
 
     if claim["status"] == ClaimStatus.APPROVED.value:
         raise BadRequestError("Cannot reject an approved claim")
 
+    was_pending = claim["status"] == ClaimStatus.PENDING.value
+
     await db.claims.update_one(
         {"_id": claim["_id"]},
         {"$set": {"status": ClaimStatus.REJECTED.value}},
     )
+
+    if was_pending:
+        background_tasks.add_task(
+            notifications.notify_claim_rejected, claim["user_id"], item_id, item["title"]
+        )
 
     return {"message": "Claim rejected"}

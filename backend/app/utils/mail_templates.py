@@ -1,4 +1,5 @@
 from html import escape
+from app.config import FRONTEND_URL
 
 
 def verification_email(name: str, link: str) -> tuple[str, str, str]:
@@ -31,5 +32,71 @@ def reset_email(name: str, link: str) -> tuple[str, str, str]:
         f'<p><a href="{link}">Reset my password</a></p>'
         "<p>This link works for 1 hour. If you didn't ask for this, ignore this email "
         "and your password stays the same.</p>"
+    )
+    return subject, html, text
+
+
+def _one_line(value: str) -> str:
+    """Collapse newlines and extra spaces so user text can't break a subject line."""
+    return " ".join(value.split())
+
+
+def _footer() -> str:
+    return f"You can turn these emails off in your profile: {FRONTEND_URL}/profile\n"
+
+
+def claim_received_email(name: str, item_title: str, link: str) -> tuple[str, str, str]:
+    title = _one_line(item_title)
+    subject = f"Someone claimed your item: {title}"
+    text = (
+        f"Hi {name},\n\n"
+        f'Someone sent a claim for "{title}". Open it to review the claim and '
+        f"approve or reject it:\n{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>Someone sent a claim for <strong>{escape(title)}</strong>. "
+        "Open it to review the claim and approve or reject it:</p>"
+        f'<p><a href="{link}">Review the claim</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text
+
+
+def claim_approved_email(name: str, item_title: str, link: str) -> tuple[str, str, str]:
+    title = _one_line(item_title)
+    subject = f"Your claim was approved: {title}"
+    text = (
+        f"Hi {name},\n\n"
+        f'Good news! Your claim for "{title}" was approved. Open the item to see '
+        f"the finder's contact details and arrange the handover:\n{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>Good news! Your claim for <strong>{escape(title)}</strong> was approved. "
+        "Open the item to see the finder's contact details and arrange the handover:</p>"
+        f'<p><a href="{link}">Open the item</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text
+
+
+def claim_rejected_email(name: str, item_title: str, link: str) -> tuple[str, str, str]:
+    title = _one_line(item_title)
+    subject = f"Your claim was not approved: {title}"
+    text = (
+        f"Hi {name},\n\n"
+        f'Your claim for "{title}" was not approved. The item may have gone to '
+        f"someone else, or the finder couldn't confirm it was yours.\n{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>Your claim for <strong>{escape(title)}</strong> was not approved. "
+        "The item may have gone to someone else, or the finder couldn't confirm it was yours.</p>"
+        f'<p><a href="{link}">View the item</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
     )
     return subject, html, text

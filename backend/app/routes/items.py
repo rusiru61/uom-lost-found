@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Query, UploadFile, Request
+from fastapi import APIRouter, Depends, File, Query, UploadFile, Request, BackgroundTasks
 
 from app.utils.rate_limit import limiter, user_or_ip
 from app.schemas.item import (
@@ -65,8 +65,12 @@ async def delete_item(item_id: str, user_id: str = Depends(get_current_user)):
 
 
 @router.patch("/{item_id}/resolve")
-async def resolve_item(item_id: str, user_id: str = Depends(get_current_user)):
-    return await item_service.resolve_item(item_id, user_id)
+async def resolve_item(
+    item_id: str,
+    background_tasks: BackgroundTasks,
+    user_id: str = Depends(get_current_user),
+):
+    return await item_service.resolve_item(item_id, user_id, background_tasks)
 
 
 @router.patch("/{item_id}/image")

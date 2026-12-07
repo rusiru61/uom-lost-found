@@ -10,6 +10,7 @@ def _to_profile(user: dict) -> dict:
         "name": user["name"],
         "email": user["email"],
         "phone": user.get("phone"),
+        "email_notifications": user.get("email_notifications", True),
     }
 
 
@@ -27,9 +28,11 @@ async def get_profile(user_id: str) -> dict:
 async def update_profile(user_id: str, data: ProfileUpdate) -> dict:
     user = await get_user_or_404(user_id)
 
-    await db.users.update_one(
-        {"_id": user["_id"]},
-        {"$set": {"name": data.name, "phone": data.phone}},
-    )
+    changes = {"name": data.name, "phone": data.phone}
+    # Only change the preference when the client actually sent it
+    if data.email_notifications is not None:
+        changes["email_notifications"] = data.email_notifications
 
-    return _to_profile({**user, "name": data.name, "phone": data.phone})
+    await db.users.update_one({"_id": user["_id"]}, {"$set": changes})
+
+    return _to_profile({**user, **changes})

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, BackgroundTasks
 
 from app.schemas.claim import ClaimCreate, ClaimResponse
 from app.schemas.pagination import PaginatedResponse
@@ -15,11 +15,12 @@ router = APIRouter(prefix="/items", tags=["Claims"])
 @limiter.limit("20/hour", key_func=user_or_ip)
 async def create_claim(
     request: Request,
+    background_tasks: BackgroundTasks,
     item_id: str,
     claim: ClaimCreate,
     user_id: str = Depends(get_current_user),
 ):
-    return await claim_service.create_claim(item_id, claim, user_id)
+    return await claim_service.create_claim(item_id, claim, user_id, background_tasks)
 
 
 @router.get("/{item_id}/claims", response_model=PaginatedResponse[ClaimResponse])
@@ -38,18 +39,20 @@ async def get_item_claims(
 async def approve_claim(
     item_id: str,
     claim_id: str,
+    background_tasks: BackgroundTasks,
     user_id: str = Depends(get_current_user),
 ):
-    return await claim_service.approve_claim(item_id, claim_id, user_id)
+    return await claim_service.approve_claim(item_id, claim_id, user_id, background_tasks)
 
 
 @router.patch("/{item_id}/claims/{claim_id}/reject")
 async def reject_claim(
     item_id: str,
     claim_id: str,
+    background_tasks: BackgroundTasks,
     user_id: str = Depends(get_current_user),
 ):
-    return await claim_service.reject_claim(item_id, claim_id, user_id)
+    return await claim_service.reject_claim(item_id, claim_id, user_id, background_tasks)
 
 
 @router.get("/{item_id}/handover", response_model=HandoverResponse)

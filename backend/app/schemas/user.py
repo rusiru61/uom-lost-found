@@ -29,6 +29,7 @@ class UserLogin(BaseModel):
 class ProfileUpdate(BaseModel):
     name: Name
     phone: str | None = None
+    email_notifications: bool | None = None
 
     @field_validator("phone")
     @classmethod
@@ -48,6 +49,7 @@ class ProfileResponse(BaseModel):
     name: str
     email: str
     phone: str | None = None
+    email_notifications: bool = True
 
 
 class EmailRequest(BaseModel):
