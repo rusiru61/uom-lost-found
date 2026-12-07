@@ -1,0 +1,52 @@
+import logging
+
+from app.config import FRONTEND_URL
+from app.db.database import db
+from app.utils.mail_templates import (
+    claim_approved_email,
+    claim_received_email,
+    claim_rejected_email,
+)
+from app.utils.mailer import send_email
+from app.utils.object_id import parse_object_id
+
+logger = logging.getLogger(__name__)
+
+
+def _item_link(item_id: str) -> str:
+    return f"{FRONTEND_URL}/items/{item_id}"
+
+
+async def _notify(user_id: str, build) -> None:
+    """Look up the user, respect their email preference, then send."""
+    try:
+        user = await db.users.find_one({"_id": parse_object_id(user_id, "User")})
+
+        if not user or not user.get("email_notifications", True):
+            return
+
+        subject, html, text = build(user["name"])
+        await send_email(user["email"], subject, html, text)
+    except Exception:
+        logger.exception("Notification failed for user %s", user_id)
+
+
+async def notify_claim_received(owner_id: str, item_id: str, item_title: str) -> None:
+    await _notify(
+        owner_id,
+        lambda name: claim_received_email(name, item_title, _item_link(item_id)),
+    )
+
+
+async def notify_claim_approved(claimant_id: str, item_id: str, item_title: str) -> None:
+    await _notify(
+        claimant_id,
+        lambda name: claim_approved_email(name, item_title, _item_link(item_id)),
+    )
+
+
+async def notify_claim_rejected(claimant_id: str, item_id: str, item_title: str) -> None:
+    await _notify(
+        claimant_id,
+        lambda name: claim_rejected_email(name, item_title, _item_link(item_id)),
+    )

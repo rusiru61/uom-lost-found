@@ -17,7 +17,7 @@ function Profile() {
   const { logout } = useAuth();
 
   const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState({ name: "", phone: "" });
+  const [form, setForm] = useState({ name: "", phone: "", notify: true });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -31,7 +31,11 @@ function Profile() {
       .then((data) => {
         if (cancelled) return;
         setProfile(data);
-        setForm({ name: data.name, phone: data.phone ?? "" });
+        setForm({
+          name: data.name,
+          phone: data.phone ?? "",
+          notify: data.email_notifications,
+        });
         setFailed(false);
       })
       .catch(() => {
@@ -61,9 +65,14 @@ function Profile() {
       const saved = await updateProfile({
         name: form.name.trim(),
         phone: form.phone.trim() || null,
+        email_notifications: form.notify,
       });
       setProfile(saved);
-      setForm({ name: saved.name, phone: saved.phone ?? "" });
+      setForm({
+        name: saved.name,
+        phone: saved.phone ?? "",
+        notify: saved.email_notifications,
+      });
       toast.success("Profile saved");
     } catch (err) {
       toast.error(getErrorMessage(err, "Couldn't save your profile. Try again."));
@@ -147,6 +156,23 @@ function Profile() {
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
           />
         </Field>
+
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={form.notify}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, notify: e.target.checked }))
+            }
+            className="mt-0.5 h-4 w-4 accent-brand-500"
+          />
+          <span>
+            <span className="font-semibold">Email me about claims</span>
+            <span className="block text-muted">
+              New claims on your items, and decisions on claims you sent.
+            </span>
+          </span>
+        </label>
 
         <Button type="submit" size="lg" disabled={saving} className="w-full">
           {saving ? "Saving..." : "Save changes"}

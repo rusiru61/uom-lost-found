@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import UploadFile
+from fastapi import BackgroundTasks, UploadFile
 
 from app.db.database import db
 from app.exceptions import ForbiddenError, NotFoundError
@@ -10,6 +10,7 @@ from app.utils.item_mapper import map_item
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.schemas.claim import ClaimStatus
+from app.services import notifications
 
 
 async def get_item_or_404(item_id: str) -> dict:
@@ -121,8 +122,15 @@ async def delete_item(item_id: str, user_id: str) -> dict:
     return {"message": "Item deleted successfully"}
 
 
-async def resolve_item(item_id: str, user_id: str) -> dict:
+async def resolve_item(
+    item_id: str, user_id: str, background_tasks: BackgroundTasks
+) -> dict:
     item = await get_owned_item(item_id, user_id)
+
+    pending = await db.claims.find(
+        {"item_id": item_id, "status": ClaimStatus.PENDING.value},
+        projection={"user_id": 1},
+    ).to_list(length=None)
 
     await db.items.update_one(
         {"_id": item["_id"]},
@@ -134,6 +142,11 @@ async def resolve_item(item_id: str, user_id: str) -> dict:
         {"item_id": item_id, "status": ClaimStatus.PENDING.value},
         {"$set": {"status": ClaimStatus.REJECTED.value}},
     )
+
+    for claim in pending:
+        background_tasks.add_task(
+            notifications.notify_claim_rejected, claim["user_id"], item_id, item["title"]
+        )
 
     return {"message": "Item marked as resolved"}
 
