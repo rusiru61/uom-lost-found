@@ -47,3 +47,9 @@ async def forgot_password(request: Request, data: EmailRequest):
 @limiter.limit("20/hour")
 async def reset_password(request: Request, data: PasswordReset):
     return await auth_service.reset_password(data)
+
+
+@router.post("/check-reset-token")
+@limiter.limit("30/hour")
+async def check_reset_token(request: Request, data: TokenRequest):
+    return await auth_service.check_reset_token(data.token)

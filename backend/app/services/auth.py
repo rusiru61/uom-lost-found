@@ -145,3 +145,8 @@ async def reset_password(data: PasswordReset) -> dict:
     await db.email_tokens.delete_many({"user_id": user_id})
 
     return {"message": "Password updated. You can log in now."}
+
+
+async def check_reset_token(token: str) -> dict:
+    await email_tokens.peek_token(token, email_tokens.RESET)
+    return {"valid": True}

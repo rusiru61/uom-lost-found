@@ -156,3 +156,38 @@ def test_unverified_signup_can_be_taken_over(client, verification_on):
 
     assert login(client, user).status_code == 401
     assert login(client, takeover).status_code == 200
+
+
+def test_check_reset_token_accepts_live_link_without_using_it(client, verification_on):
+    user = unique_user()
+    register(client, user)
+    verify(client, last_token(user["email"]))
+    client.post("/auth/forgot-password", json={"email": user["email"]})
+    token = last_token(user["email"])
+
+    assert client.post("/auth/check-reset-token", json={"token": token}).status_code == 200
+
+    # Checking didn't use the link up
+    response = client.post(
+        "/auth/reset-password", json={"token": token, "password": "NewPassword456"}
+    )
+    assert response.status_code == 200
+
+
+def test_check_reset_token_rejects_used_link(client, verification_on):
+    user = unique_user()
+    register(client, user)
+    verify(client, last_token(user["email"]))
+    client.post("/auth/forgot-password", json={"email": user["email"]})
+    token = last_token(user["email"])
+    client.post(
+        "/auth/reset-password", json={"token": token, "password": "NewPassword456"}
+    )
+
+    assert client.post("/auth/check-reset-token", json={"token": token}).status_code == 400
+
+
+def test_check_reset_token_rejects_unknown_token(client, verification_on):
+    response = client.post("/auth/check-reset-token", json={"token": "z" * 30})
+
+    assert response.status_code == 400
