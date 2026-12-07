@@ -47,3 +47,17 @@ async def consume_token(token: str, purpose: str) -> str:
         raise BadRequestError("This link is invalid or has expired.")
 
     return doc["user_id"]
+
+
+async def peek_token(token: str, purpose: str) -> None:
+    """Check that a token is still usable, without using it up."""
+    doc = await db.email_tokens.find_one(
+        {
+            "token_hash": _hash(token),
+            "purpose": purpose,
+            "expires_at": {"$gt": datetime.now(UTC)},
+        }
+    )
+
+    if not doc:
+        raise BadRequestError("This link is invalid or has expired.")

@@ -43,3 +43,8 @@ export async function resetPassword(token, password) {
   const response = await api.post("/auth/reset-password", { token, password });
   return response.data;
 }
+
+export async function checkResetToken(token) {
+  const response = await api.post("/auth/check-reset-token", { token });
+  return response.data;
+}

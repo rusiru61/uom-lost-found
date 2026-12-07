@@ -1,13 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import { faceReveal, fadeUp } from "../animations/authAnimations";
-import { resetPassword } from "../api/auth";
+import { checkResetToken, resetPassword } from "../api/auth";
 import AuthButton from "../components/auth/AuthButton";
 import AuthCard from "../components/auth/AuthCard";
 import AuthField from "../components/auth/AuthField";
 import AuthHeader from "../components/auth/AuthHeader";
+import Button from "../components/ui/Button";
 import { useToast } from "../components/ui/Toast";
 import { getErrorMessage } from "../lib/errors";
 import { validatePassword } from "../lib/validation";
@@ -18,11 +19,32 @@ function ResetPassword() {
   const navigate = useNavigate();
   const toast = useToast();
 
+  // checking -> ready | invalid
+  const [status, setStatus] = useState(token ? "checking" : "invalid");
+
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+
+    checkResetToken(token)
+      .then(() => {
+        if (!cancelled) setStatus("ready");
+      })
+      .catch((err) => {
+        // Only a rejected link is "invalid"; a network problem still shows the form
+        if (!cancelled) setStatus(err.response?.status === 400 ? "invalid" : "ready");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -47,6 +69,33 @@ function ResetPassword() {
     }
   }
 
+  if (status === "checking") {
+    return (
+      <AuthCard>
+        <p className="text-center text-muted">Checking your link...</p>
+      </AuthCard>
+    );
+  }
+
+  if (status === "invalid") {
+    return (
+      <AuthCard>
+        <div className="text-center">
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            This link can't be used
+          </h1>
+          <p className="mt-2 text-muted">
+            It has already been used or has expired. Reset links work once and
+            last one hour.
+          </p>
+          <Button to="/forgot-password" className="mt-6">
+            Request a new link
+          </Button>
+        </div>
+      </AuthCard>
+    );
+  }
+
   return (
     <AuthCard>
       <motion.div variants={faceReveal} initial="initial" animate="animate">
@@ -56,61 +105,46 @@ function ResetPassword() {
           subtitle="Use at least 8 characters"
         />
 
-        {!token ? (
-          <p className="text-sm text-muted">
-            This reset link is incomplete.{" "}
-            <Link
-              to="/forgot-password"
-              className="font-semibold text-brand-600 hover:underline"
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
+        >
+          <AuthField
+            label="New password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            error={errors.password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <AuthField
+            label="Confirm new password"
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            error={errors.confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+
+          <AuthButton loading={loading}>Update password</AuthButton>
+
+          {message && (
+            <motion.p
+              role="alert"
+              variants={fadeUp}
+              className="text-center text-sm font-semibold text-lost"
             >
-              Request a new one
-            </Link>
-          </p>
-        ) : (
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            style={{ display: "flex", flexDirection: "column", gap: 16 }}
-          >
-            <AuthField
-              label="New password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              error={errors.password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-
-            <AuthField
-              label="Confirm new password"
-              name="confirm"
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              error={errors.confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-
-            <AuthButton loading={loading}>Update password</AuthButton>
-
-            {message && (
-              <motion.p
-                role="alert"
-                variants={fadeUp}
-                className="text-center text-sm font-semibold text-lost"
-              >
-                {message}{" "}
-                <Link
-                  to="/forgot-password"
-                  className="text-brand-600 underline"
-                >
-                  Request a new link
-                </Link>
-              </motion.p>
-            )}
-          </form>
-        )}
+              {message}{" "}
+              <Link to="/forgot-password" className="text-brand-600 underline">
+                Request a new link
+              </Link>
+            </motion.p>
+          )}
+        </form>
       </motion.div>
     </AuthCard>
   );
