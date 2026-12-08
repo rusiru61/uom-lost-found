@@ -50,6 +50,7 @@ class ProfileResponse(BaseModel):
     email: str
     phone: str | None = None
     email_notifications: bool = True
+    is_admin: bool = False
 
 
 class EmailRequest(BaseModel):

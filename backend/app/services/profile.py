@@ -2,6 +2,7 @@ from app.db.database import db
 from app.exceptions import NotFoundError
 from app.schemas.user import ProfileUpdate
 from app.utils.object_id import parse_object_id
+from app.utils.admin import is_admin_user
 
 
 def _to_profile(user: dict) -> dict:
@@ -11,6 +12,7 @@ def _to_profile(user: dict) -> dict:
         "email": user["email"],
         "phone": user.get("phone"),
         "email_notifications": user.get("email_notifications", True),
+        "is_admin": is_admin_user(user),
     }
 
 

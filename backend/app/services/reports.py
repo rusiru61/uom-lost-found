@@ -1,0 +1,177 @@
+from datetime import UTC, datetime
+
+from bson import ObjectId
+from pymongo.errors import DuplicateKeyError
+
+from app.db.database import db
+from app.exceptions import BadRequestError, NotFoundError
+from app.schemas.report import ReportCreate, ReportStatus, ReportTarget
+from app.services.items import get_item_or_404
+from app.utils.object_id import parse_object_id
+from app.utils.pagination import build_page
+from app.utils.time import to_iso
+
+
+async def _save_report(
+    target_type: ReportTarget,
+    target_id: str,
+    item_id: str,
+    reporter_id: str,
+    data: ReportCreate,
+) -> dict:
+    try:
+        await db.reports.insert_one(
+            {
+                "target_type": target_type.value,
+                "target_id": target_id,
+                "item_id": item_id,
+                "reporter_id": reporter_id,
+                "reason": data.reason.value,
+                "details": data.details or None,
+                "status": ReportStatus.OPEN.value,
+                "created_at": datetime.now(UTC),
+            }
+        )
+    except DuplicateKeyError:
+        raise BadRequestError("You already reported this.")
+
+    return {"message": "Thanks, your report was sent."}
+
+
+async def report_item(item_id: str, reporter_id: str, data: ReportCreate) -> dict:
+    item = await get_item_or_404(item_id)
+
+    if item["created_by"] == reporter_id:
+        raise BadRequestError("You can't report your own item.")
+
+    return await _save_report(ReportTarget.ITEM, item_id, item_id, reporter_id, data)
+
+
+async def report_comment(
+    item_id: str, comment_id: str, reporter_id: str, data: ReportCreate
+) -> dict:
+    await get_item_or_404(item_id)
+
+    comment = await db.comments.find_one(
+        {"_id": parse_object_id(comment_id, "Comment"), "item_id": item_id}
+    )
+    if not comment:
+        raise NotFoundError("Comment not found")
+
+    if comment["user_id"] == reporter_id:
+        raise BadRequestError("You can't report your own comment.")
+
+    return await _save_report(
+        ReportTarget.COMMENT, comment_id, item_id, reporter_id, data
+    )
+
+
+async def list_reports(status: ReportStatus, *, page: int, page_size: int):
+    query = {"status": status.value}
+    total = await db.reports.count_documents(query)
+
+    docs = (
+        await db.reports.find(query)
+        .sort("created_at", -1)
+        .skip((page - 1) * page_size)
+        .limit(page_size)
+        .to_list(length=page_size)
+    )
+
+    # Look up everything this page needs in three queries, not one per row
+    item_ids = [ObjectId(d["target_id"]) for d in docs if d["target_type"] == "item"]
+    comment_ids = [
+        ObjectId(d["target_id"]) for d in docs if d["target_type"] == "comment"
+    ]
+    reporter_ids = list({ObjectId(d["reporter_id"]) for d in docs})
+
+    items = (
+        {str(i["_id"]): i async for i in db.items.find({"_id": {"$in": item_ids}})}
+        if item_ids
+        else {}
+    )
+    comments = (
+        {
+            str(c["_id"]): c
+            async for c in db.comments.find({"_id": {"$in": comment_ids}})
+        }
+        if comment_ids
+        else {}
+    )
+    reporters = (
+        {str(u["_id"]): u async for u in db.users.find({"_id": {"$in": reporter_ids}})}
+        if reporter_ids
+        else {}
+    )
+
+    rows = []
+    for doc in docs:
+        target = None
+
+        if doc["target_type"] == ReportTarget.ITEM.value:
+            item = items.get(doc["target_id"])
+            if item:
+                target = {
+                    "title": item["title"],
+                    "image_url": item.get("image_url"),
+                    "item_status": item["status"],
+                }
+        else:
+            comment = comments.get(doc["target_id"])
+            if comment:
+                target = {"text": comment["message"]}
+
+        reporter = reporters.get(doc["reporter_id"])
+
+        rows.append(
+            {
+                "id": str(doc["_id"]),
+                "target_type": doc["target_type"],
+                "target_id": doc["target_id"],
+                "item_id": doc["item_id"],
+                "reason": doc["reason"],
+                "details": doc.get("details"),
+                "status": doc["status"],
+                "created_at": to_iso(doc["created_at"]),
+                "reporter_name": reporter["name"] if reporter else None,
+                "target": target,
+            }
+        )
+
+    return build_page(rows, page=page, page_size=page_size, total=total)
+
+
+async def dismiss_report(report_id: str) -> dict:
+    report = await db.reports.find_one({"_id": parse_object_id(report_id, "Report")})
+
+    if not report:
+        raise NotFoundError("Report not found")
+    if report["status"] != ReportStatus.OPEN.value:
+        raise BadRequestError("This report was already handled.")
+
+    await db.reports.update_one(
+        {"_id": report["_id"]},
+        {"$set": {"status": ReportStatus.DISMISSED.value}},
+    )
+
+    return {"message": "Report dismissed"}
+
+
+async def remove_comment(comment_id: str) -> dict:
+    comment = await db.comments.find_one(
+        {"_id": parse_object_id(comment_id, "Comment")}
+    )
+    if not comment:
+        raise NotFoundError("Comment not found")
+
+    await db.comments.delete_one({"_id": comment["_id"]})
+    await db.reports.update_many(
+        {
+            "target_type": ReportTarget.COMMENT.value,
+            "target_id": comment_id,
+            "status": ReportStatus.OPEN.value,
+        },
+        {"$set": {"status": ReportStatus.ACTIONED.value}},
+    )
+
+    return {"message": "Comment removed"}

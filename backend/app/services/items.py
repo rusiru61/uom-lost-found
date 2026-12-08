@@ -111,16 +111,33 @@ async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
     return {"message": "Item updated successfully"}
 
 
-async def delete_item(item_id: str, user_id: str) -> dict:
-    item = await get_owned_item(item_id, user_id)
+async def _purge_item(item: dict) -> None:
+    item_id = str(item["_id"])
 
-    # Don't leave orphaned data behind
     await db.claims.delete_many({"item_id": item_id})
     await db.comments.delete_many({"item_id": item_id})
     await db.messages.delete_many({"item_id": item_id})
     await db.items.delete_one({"_id": item["_id"]})
 
+    # Reports about the item or its comments are settled once it's gone
+    await db.reports.update_many(
+        {"item_id": item_id, "status": "open"},
+        {"$set": {"status": "actioned"}},
+    )
+
+
+async def delete_item(item_id: str, user_id: str) -> dict:
+    item = await get_owned_item(item_id, user_id)
+    await _purge_item(item)
+
     return {"message": "Item deleted successfully"}
+
+
+async def admin_delete_item(item_id: str) -> dict:
+    item = await get_item_or_404(item_id)
+    await _purge_item(item)
+
+    return {"message": "Item removed"}
 
 
 async def resolve_item(
