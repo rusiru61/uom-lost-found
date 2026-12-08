@@ -22,6 +22,7 @@ const CreateItem = lazy(() => import("./pages/CreateItem"));
 const EditItem = lazy(() => import("./pages/EditItem"));
 const MyActivity = lazy(() => import("./pages/MyActivity"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 function App() {
   return (
@@ -59,6 +60,7 @@ function App() {
               <Route path="/items/:itemId/edit" element={<EditItem />} />
               <Route path="/my-activity" element={<MyActivity />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/admin" element={<Admin />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

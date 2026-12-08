@@ -1,10 +1,11 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { ClipboardList, Home, LogIn, PlusCircle, Search, User } from "lucide-react";
+import { ClipboardList, Home, LogIn, PlusCircle, Search, User, Shield } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
 import Button from "./ui/Button";
 import { useToast } from "./ui/Toast";
+import { useIsAdmin } from "../hooks/useIsAdmin";
 
 const links = [
   { to: "/", label: "Home", icon: Home, end: true },
@@ -12,14 +13,18 @@ const links = [
   { to: "/create-item", label: "Post", icon: PlusCircle, authOnly: true },
   { to: "/my-activity", label: "Activity", icon: ClipboardList, authOnly: true },
   { to: "/profile", label: "Profile", icon: User, authOnly: true },
+  { to: "/admin", label: "Admin", icon: Shield, adminOnly: true },
 ];
 
 function Navbar() {
   const navigate = useNavigate();
   const toast = useToast();
   const { isAuthenticated, logout } = useAuth();
+  const { isAdmin } = useIsAdmin();
 
-  const visible = links.filter((l) => !l.authOnly || isAuthenticated);
+  const visible = links.filter(
+    (l) => (!l.authOnly || isAuthenticated) && (!l.adminOnly || isAdmin)
+  );
 
   function handleLogout() {
     logout();
