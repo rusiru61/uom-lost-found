@@ -117,6 +117,7 @@ async def delete_item(item_id: str, user_id: str) -> dict:
     # Don't leave orphaned data behind
     await db.claims.delete_many({"item_id": item_id})
     await db.comments.delete_many({"item_id": item_id})
+    await db.messages.delete_many({"item_id": item_id})
     await db.items.delete_one({"_id": item["_id"]})
 
     return {"message": "Item deleted successfully"}

@@ -100,3 +100,22 @@ def claim_rejected_email(name: str, item_title: str, link: str) -> tuple[str, st
         f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
     )
     return subject, html, text
+
+
+def chat_message_email(name: str, item_title: str, link: str) -> tuple[str, str, str]:
+    title = _one_line(item_title)
+    subject = f"New message about: {title}"
+    text = (
+        f"Hi {name},\n\n"
+        f'You have a new message about "{title}". Open the item to read and reply:\n'
+        f"{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>You have a new message about <strong>{escape(title)}</strong>. "
+        "Open the item to read and reply:</p>"
+        f'<p><a href="{link}">Open the chat</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text
