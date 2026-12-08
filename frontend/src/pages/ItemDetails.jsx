@@ -19,6 +19,7 @@ import Skeleton from "../components/ui/Skeleton";
 import OwnerActions from "../components/OwnerActions";
 import { useAuth } from "../context/AuthContext";
 import HandoverCard from "../components/HandoverCard";
+import ChatPanel from "../components/ChatPanel";
 
 function formatDate(value) {
   if (!value) return null;
@@ -160,7 +161,10 @@ function ItemDetails() {
 
       <div className="space-y-6">
         {isAuthenticated && item.status === "resolved" && (
-          <HandoverCard key={itemId} itemId={itemId} />
+          <>
+            <HandoverCard key={itemId} itemId={itemId} />
+            <ChatPanel key={`chat-${itemId}`} itemId={itemId} />
+          </>
         )}
         {isOwner ? (
           <OwnerActions item={item} onChanged={refreshItem} />

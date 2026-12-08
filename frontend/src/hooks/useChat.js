@@ -1,0 +1,159 @@
+import { useEffect, useState } from "react";
+
+import { getChat, openChatSocket, sendChatMessage } from "../api/chat";
+import { useAuth } from "../context/AuthContext";
+
+const HEARTBEAT_MS = 25000;
+const MAX_RETRY_MS = 15000;
+const CLOSE_NOT_ALLOWED = 4401;
+
+/** Merge by id so a message that arrives twice (reply and push) shows once. */
+function mergeMessages(current, incoming) {
+  const byId = new Map(current.map((m) => [m.id, m]));
+  for (const m of incoming) byId.set(m.id, m);
+
+  // Ids are creation-ordered, so sorting them sorts by time
+  return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+export function useChat(itemId) {
+  const { token } = useAuth();
+
+  const [access, setAccess] = useState("checking"); // checking | allowed | denied | error
+  const [messages, setMessages] = useState([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [connection, setConnection] = useState("connecting"); // connecting | live | offline | closed
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // 1. Load the latest messages. A 403/404 means this person isn't on the claim.
+  useEffect(() => {
+    let cancelled = false;
+
+    getChat(itemId)
+      .then((page) => {
+        if (cancelled) return;
+        setMessages(page.messages);
+        setHasMore(page.has_more);
+        setAccess("allowed");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAccess([403, 404].includes(err.response?.status) ? "denied" : "error");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [itemId, reloadKey]);
+
+  // 2. Keep a live connection open, and reconnect if it drops.
+  useEffect(() => {
+    if (access !== "allowed") return;
+
+    let socket = null;
+    let heartbeat = null;
+    let retryTimer = null;
+    let attempts = 0;
+    let closedByUs = false;
+
+    function connect() {
+      socket = openChatSocket(itemId);
+
+      // The token goes in the first message, never in the URL
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "auth", token }));
+      };
+
+      socket.onmessage = (event) => {
+        if (event.data === "pong") return;
+
+        let data;
+        try {
+          data = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        if (data.type === "ready") {
+          attempts = 0;
+          setConnection("live");
+
+          // Catch up on anything sent while we were disconnected
+          getChat(itemId)
+            .then((page) => setMessages((list) => mergeMessages(list, page.messages)))
+            .catch(() => {});
+
+          heartbeat = setInterval(() => {
+            if (socket.readyState === WebSocket.OPEN) socket.send("ping");
+          }, HEARTBEAT_MS);
+        } else if (data.type === "message") {
+          setMessages((list) => mergeMessages(list, [data.message]));
+        }
+      };
+
+      socket.onclose = (event) => {
+        clearInterval(heartbeat);
+        if (closedByUs) return;
+
+        // Rejected on purpose: retrying won't help
+        if (event.code === CLOSE_NOT_ALLOWED) {
+          setConnection("closed");
+          return;
+        }
+
+        setConnection("offline");
+        const delay = Math.min(1000 * 2 ** attempts, MAX_RETRY_MS);
+        attempts += 1;
+
+        retryTimer = setTimeout(() => {
+          setConnection("connecting");
+          connect();
+        }, delay);
+      };
+    }
+
+    connect();
+
+    return () => {
+      closedByUs = true;
+      clearInterval(heartbeat);
+      clearTimeout(retryTimer);
+      socket?.close();
+    };
+  }, [access, itemId, token]);
+
+  async function send(text) {
+    const message = await sendChatMessage(itemId, text);
+    setMessages((list) => mergeMessages(list, [message]));
+  }
+
+  async function loadOlder() {
+    if (messages.length === 0 || loadingOlder) return;
+
+    setLoadingOlder(true);
+    try {
+      const page = await getChat(itemId, messages[0].id);
+      setMessages((list) => mergeMessages(list, page.messages));
+      setHasMore(page.has_more);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
+  function reload() {
+    setAccess("checking");
+    setReloadKey((k) => k + 1);
+  }
+
+  return {
+    access,
+    messages,
+    hasMore,
+    connection,
+    loadingOlder,
+    send,
+    loadOlder,
+    reload,
+  };
+}
