@@ -122,3 +122,8 @@ async def create_indexes():
     await db.email_tokens.create_index("token_hash", unique=True)
     await db.email_tokens.create_index("expires_at", expireAfterSeconds=0)
     await db.email_tokens.create_index([("user_id", 1), ("purpose", 1)])
+
+    await db.messages.create_index(
+        [("item_id", 1), ("_id", -1)],
+        name="chat_history_index",
+    )

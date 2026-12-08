@@ -3,6 +3,7 @@ import logging
 from app.config import FRONTEND_URL
 from app.db.database import db
 from app.utils.mail_templates import (
+    chat_message_email,
     claim_approved_email,
     claim_received_email,
     claim_rejected_email,
@@ -49,4 +50,11 @@ async def notify_claim_rejected(claimant_id: str, item_id: str, item_title: str)
     await _notify(
         claimant_id,
         lambda name: claim_rejected_email(name, item_title, _item_link(item_id)),
+    )
+
+
+async def notify_chat_message(recipient_id: str, item_id: str, item_title: str) -> None:
+    await _notify(
+        recipient_id,
+        lambda name: chat_message_email(name, item_title, _item_link(item_id)),
     )

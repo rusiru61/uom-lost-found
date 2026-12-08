@@ -34,3 +34,11 @@ async def get_current_user(
             status_code=401,
             detail="Invalid token"
         )
+
+def user_id_from_token(token: str) -> str | None:
+    """The user id inside a valid token, or None."""
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except JWTError:
+        return None
+    return payload.get("sub")
