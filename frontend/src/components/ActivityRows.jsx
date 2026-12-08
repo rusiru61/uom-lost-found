@@ -2,13 +2,14 @@ import { Link } from "react-router-dom";
 import { MapPin, PackageSearch } from "lucide-react";
 
 import Badge from "./ui/Badge";
+import { optimizedImage } from "../lib/images";
 
 const rowClass =
   "flex items-center gap-3 rounded-2xl border border-line bg-white p-3 transition hover:shadow-soft";
 
 function Thumb({ url }) {
   return url ? (
-    <img src={url} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+    <img src={optimizedImage(url, 160)} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
   ) : (
     <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-500">
       <PackageSearch size={22} />

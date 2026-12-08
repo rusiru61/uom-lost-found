@@ -1,6 +1,8 @@
 import Button from "../components/ui/Button";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function NotFound() {
+  useDocumentTitle("Page not found");	
   return (
     <div className="mx-auto max-w-md py-20 text-center">
       <h1 className="text-5xl font-extrabold tracking-tight">Page not found</h1>

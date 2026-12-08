@@ -5,8 +5,10 @@ import { verifyEmail } from "../api/auth";
 import AuthCard from "../components/auth/AuthCard";
 import Button from "../components/ui/Button";
 import { getErrorMessage } from "../lib/errors";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function VerifyEmail() {
+  useDocumentTitle("Verify email");
   const [params] = useSearchParams();
   const token = params.get("token");
 

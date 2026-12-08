@@ -9,6 +9,7 @@ import EmptyState from "../components/ui/EmptyState";
 import { STATUSES } from "../lib/constants";
 import { Link } from "react-router-dom";
 import { getProfile } from "../api/profile";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const TABS = [
   { id: "posts", label: "My posts" },
@@ -31,6 +32,7 @@ function Stat({ label, value, highlight = false }) {
 }
 
 function MyActivity() {
+  useDocumentTitle("My activity");
   const [tab, setTab] = useState("posts");
   const [status, setStatus] = useState("");
   const [summary, setSummary] = useState(null);

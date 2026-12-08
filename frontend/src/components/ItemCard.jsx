@@ -4,6 +4,7 @@ import { MapPin, PackageSearch } from "lucide-react";
 import Badge from "./ui/Badge";
 import Skeleton from "./ui/Skeleton";
 import { useAuth } from "../context/AuthContext";
+import { optimizedImage } from "../lib/images";
 
 /** Loading placeholder with the same footprint as ItemCard. */
 export function ItemCardSkeleton() {
@@ -29,9 +30,10 @@ function ItemCard({ item }) {
     >
       {item.image_url ? (
         <img
-          src={item.image_url}
+          src={optimizedImage(item.image_url)}
           alt={item.title}
           loading="lazy"
+          decoding="async"
           className="h-52 w-full object-cover"
         />
       ) : (

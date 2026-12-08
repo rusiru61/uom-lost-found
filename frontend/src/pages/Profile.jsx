@@ -10,8 +10,10 @@ import { useToast } from "../components/ui/Toast";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/errors";
 import { validatePhone } from "../lib/validation";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function Profile() {
+  useDocumentTitle("Profile");
   const navigate = useNavigate();
   const toast = useToast();
   const { logout } = useAuth();

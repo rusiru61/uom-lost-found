@@ -5,7 +5,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 
 const ToastContext = createContext(null);
 let nextId = 0;
@@ -43,21 +42,16 @@ export function ToastProvider({ children }) {
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-24 z-[100] flex flex-col items-center gap-2 px-4 md:bottom-6"
       >
-        <AnimatePresence>
-          {toasts.map((t) => (
-            <motion.div
-              key={t.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className={`pointer-events-auto rounded-full px-5 py-3 text-sm font-semibold text-white shadow-soft ${
-                t.type === "error" ? "bg-lost" : "bg-ink"
-              }`}
-            >
-              {t.message}
-            </motion.div>
-          ))}
-        </AnimatePresence>
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`animate-toast-in pointer-events-auto rounded-full px-5 py-3 text-sm font-semibold text-white shadow-soft ${
+              t.type === "error" ? "bg-lost" : "bg-ink"
+            }`}
+          >
+            {t.message}
+          </div>
+        ))}
       </div>
     </ToastContext.Provider>
   );

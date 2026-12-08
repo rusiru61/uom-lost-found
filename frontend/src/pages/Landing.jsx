@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import LatestItems from "../components/LatestItems";
 import Button from "../components/ui/Button";
 import { LOCATIONS } from "../lib/constants";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const steps = [
   {
@@ -24,6 +25,7 @@ const steps = [
 ];
 
 function Landing() {
+  useDocumentTitle();
   return (
     <>
       <section className="flex flex-col items-center px-6 pb-14 pt-6 text-center md:px-10 md:pb-20 md:pt-12">
