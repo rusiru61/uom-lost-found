@@ -10,11 +10,13 @@ import { ErrorState } from "./ui/EmptyState";
 import { Textarea } from "./ui/Field";
 import Skeleton from "./ui/Skeleton";
 import { useToast } from "./ui/Toast";
+import { reportComment } from "../api/reports";
+import ReportButton from "./ReportButton";
 
 const PAGE_SIZE = 10;
 
 function CommentSection({ itemId }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, userId } = useAuth();
   const toast = useToast();
 
   const [comments, setComments] = useState([]);
@@ -141,6 +143,13 @@ function CommentSection({ itemId }) {
                   <p className="mt-1.5 text-xs text-muted">
                     {formatDateTime(c.created_at)}
                   </p>
+                  {isAuthenticated && c.user_id !== userId && (
+                    <div className="mt-1">
+                      <ReportButton
+                        send={(payload) => reportComment(itemId, c.id, payload)}
+                      />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

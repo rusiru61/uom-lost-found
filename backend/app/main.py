@@ -17,6 +17,8 @@ from app.routes.comments import router as comments_router
 from app.routes.items import router as items_router
 from app.routes.me import router as me_router
 from app.routes.chat import router as chat_router
+from app.routes.admin import router as admin_router
+from app.routes.reports import router as reports_router
 
 
 @asynccontextmanager
@@ -61,6 +63,8 @@ app.include_router(claims_router)
 app.include_router(comments_router)
 app.include_router(me_router)
 app.include_router(chat_router)
+app.include_router(reports_router)
+app.include_router(admin_router)
 
 
 @app.get("/")

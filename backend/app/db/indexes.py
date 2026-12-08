@@ -127,3 +127,14 @@ async def create_indexes():
         [("item_id", 1), ("_id", -1)],
         name="chat_history_index",
     )
+
+    await db.reports.create_index(
+        [("reporter_id", 1), ("target_type", 1), ("target_id", 1)],
+        unique=True,
+        name="one_report_per_user_per_target",
+    )
+    await db.reports.create_index(
+        [("status", 1), ("created_at", -1)],
+        name="report_queue_index",
+    )
+    await db.reports.create_index("item_id")

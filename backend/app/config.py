@@ -45,3 +45,8 @@ def email_verification_required() -> bool:
 def allowed_email_domains() -> list[str]:
     raw = os.getenv("ALLOWED_EMAIL_DOMAINS", "")
     return [d.strip().lower() for d in raw.split(",") if d.strip()]
+
+
+def admin_emails() -> set[str]:
+    raw = os.getenv("ADMIN_EMAILS", "")
+    return {e.strip().lower() for e in raw.split(",") if e.strip()}

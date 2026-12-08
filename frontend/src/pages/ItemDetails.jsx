@@ -22,6 +22,8 @@ import HandoverCard from "../components/HandoverCard";
 import ChatPanel from "../components/ChatPanel";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { optimizedImage } from "../lib/images";
+import { reportItem } from "../api/reports";
+import ReportButton from "../components/ReportButton";
 
 function formatDate(value) {
   if (!value) return null;
@@ -160,6 +162,16 @@ function ItemDetails() {
           <p className="mt-6 whitespace-pre-line text-sm leading-relaxed text-muted">
             {item.description}
           </p>
+
+          {isAuthenticated && !isOwner && (
+            <div className="mt-6 border-t border-line pt-4">
+              <ReportButton
+                label="Report this item"
+                send={(payload) => reportItem(itemId, payload)}
+              />
+            </div>
+          )}
+
         </div>
       </div>
 

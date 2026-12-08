@@ -17,3 +17,10 @@ export const STATUSES = [
   { value: "found", label: "Found" },
   { value: "resolved", label: "Resolved" },
 ];
+
+export const REPORT_REASONS = [
+  { value: "spam", label: "Spam or advertising" },
+  { value: "inappropriate", label: "Inappropriate content" },
+  { value: "scam", label: "Looks like a scam" },
+  { value: "other", label: "Something else" },
+];
