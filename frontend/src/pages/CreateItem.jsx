@@ -9,8 +9,10 @@ import { Field, Input } from "../components/ui/Field";
 import { useToast } from "../components/ui/Toast";
 import { CATEGORIES, LOCATIONS } from "../lib/constants";
 import { getErrorMessage } from "../lib/errors";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function CreateItem() {
+  useDocumentTitle("Post an item");	
   const navigate = useNavigate();
   const toast = useToast();
 

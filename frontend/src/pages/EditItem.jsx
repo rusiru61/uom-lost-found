@@ -11,8 +11,11 @@ import Skeleton from "../components/ui/Skeleton";
 import { useToast } from "../components/ui/Toast";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/errors";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { optimizedImage } from "../lib/images";
 
 function EditItem() {
+  useDocumentTitle("Edit item");
   const { itemId } = useParams();
   const { userId } = useAuth();
   const navigate = useNavigate();
@@ -176,7 +179,7 @@ function EditItem() {
           </div>
         )}
 
-        <ImagePicker onChange={setImage} currentUrl={item.image_url} />
+        <ImagePicker onChange={setImage} currentUrl={optimizedImage(item.image_url, 800)} />
 
         <div className="flex gap-3">
           <Button type="submit" size="lg" disabled={saving} className="flex-1">

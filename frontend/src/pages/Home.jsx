@@ -8,11 +8,13 @@ import Button from "../components/ui/Button";
 import EmptyState, { ErrorState } from "../components/ui/EmptyState";
 import { Input, Select } from "../components/ui/Field";
 import { LOCATIONS, STATUSES } from "../lib/constants";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const PAGE_SIZE = 9;
 const EMPTY = { search: "", location: "", status: "", sort: "newest" };
 
 function Home() {
+  useDocumentTitle("Browse items");
   const [searchParams] = useSearchParams();
   const initialLocation = searchParams.get("location") || "";
 

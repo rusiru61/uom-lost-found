@@ -4,6 +4,7 @@ import AuthLayout from "../components/AuthLayout";
 import LoginForm from "../components/auth/LoginForm";
 import RegisterForm from "../components/auth/RegisterForm";
 import { useAuth } from "../context/AuthContext";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 /** Single page for /login and /register. The URL decides which form shows. */
 function AuthPage() {
@@ -13,6 +14,8 @@ function AuthPage() {
 
   const mode = pathname.startsWith("/register") ? "register" : "login";
 
+  useDocumentTitle(mode === "login" ? "Log in" : "Register");
+  
   if (isAuthenticated) return <Navigate to="/browse" replace />;
 
   return (

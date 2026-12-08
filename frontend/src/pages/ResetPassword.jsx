@@ -12,8 +12,10 @@ import Button from "../components/ui/Button";
 import { useToast } from "../components/ui/Toast";
 import { getErrorMessage } from "../lib/errors";
 import { validatePassword } from "../lib/validation";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function ResetPassword() {
+  useDocumentTitle("Reset password");
   const [params] = useSearchParams();
   const token = params.get("token");
   const navigate = useNavigate();

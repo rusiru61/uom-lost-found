@@ -20,6 +20,8 @@ import OwnerActions from "../components/OwnerActions";
 import { useAuth } from "../context/AuthContext";
 import HandoverCard from "../components/HandoverCard";
 import ChatPanel from "../components/ChatPanel";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { optimizedImage } from "../lib/images";
 
 function formatDate(value) {
   if (!value) return null;
@@ -73,6 +75,8 @@ function ItemDetails() {
       cancelled = true;
     };
   }, [itemId, reloadKey]);
+
+  useDocumentTitle(item?.title ?? "Item");
 
   // Refetch quietly, without showing the loading skeleton
   async function refreshItem() {
@@ -129,7 +133,7 @@ function ItemDetails() {
         <div className="overflow-hidden rounded-card border border-line bg-white">
           {item.image_url ? (
             <img
-              src={item.image_url}
+              src={optimizedImage(item.image_url, 1000)}
               alt={item.title}
               className="h-72 w-full object-cover lg:h-full lg:min-h-[420px]"
             />

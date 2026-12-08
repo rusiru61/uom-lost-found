@@ -10,8 +10,10 @@ import AuthField from "../components/auth/AuthField";
 import AuthHeader from "../components/auth/AuthHeader";
 import { getErrorMessage } from "../lib/errors";
 import { validateEmail } from "../lib/validation";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 function ForgotPassword() {
+  useDocumentTitle("Forgot password");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
