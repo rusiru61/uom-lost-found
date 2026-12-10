@@ -23,3 +23,8 @@ export async function removeComment(commentId) {
   const response = await api.delete(`/admin/comments/${commentId}`);
   return response.data;
 }
+
+export async function removeListing(listingId) {
+  const response = await api.delete(`/admin/listings/${listingId}`);
+  return response.data;
+}

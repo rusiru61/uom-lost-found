@@ -12,3 +12,8 @@ export async function reportComment(itemId, commentId, payload) {
   );
   return response.data;
 }
+
+export async function reportListing(listingId, payload) {
+  const response = await api.post(`/listings/${listingId}/report`, payload);
+  return response.data;
+}

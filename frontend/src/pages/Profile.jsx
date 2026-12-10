@@ -181,6 +181,14 @@ function Profile() {
         </Button>
       </form>
 
+      {profile.is_admin && (
+        <div className="mt-6 flex justify-center">
+          <Button to="/admin" variant="secondary">
+            Open moderation
+          </Button>
+        </div>
+      )}
+
       <div className="mt-6 flex justify-center">
         <Button variant="secondary" onClick={handleLogout}>
           Log out

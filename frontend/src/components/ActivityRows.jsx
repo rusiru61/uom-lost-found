@@ -3,6 +3,7 @@ import { MapPin, PackageSearch } from "lucide-react";
 
 import Badge from "./ui/Badge";
 import { optimizedImage } from "../lib/images";
+import { conditionLabel, formatPrice } from "../lib/format";
 
 const rowClass =
   "flex items-center gap-3 rounded-2xl border border-line bg-white p-3 transition hover:shadow-soft";
@@ -66,5 +67,24 @@ export function MyClaimRow({ claim }) {
     </Link>
   ) : (
     <div className={rowClass}>{body}</div>
+  );
+}
+
+export function MyListingRow({ listing }) {
+  const sold = listing.status === "sold";
+
+  return (
+    <Link to={`/marketplace/${listing.id}`} className={rowClass}>
+      <Thumb url={listing.image_url} />
+
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{listing.title}</span>
+        <span className="mt-0.5 block text-xs text-muted">
+          {formatPrice(listing.price)} · {conditionLabel(listing.condition)}
+        </span>
+      </span>
+
+      <Badge status={sold ? "sold" : "active"}>{sold ? "Sold" : "Available"}</Badge>
+    </Link>
   );
 }

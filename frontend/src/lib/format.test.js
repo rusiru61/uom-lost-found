@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDateTime, toWhatsAppNumber } from "./format";
+import {
+  conditionLabel,
+  formatDateTime,
+  formatPrice,
+  toWhatsAppNumber,
+} from "./format";
 
 describe("toWhatsAppNumber", () => {
   it.each([
@@ -24,5 +29,22 @@ describe("formatDateTime", () => {
 
     expect(text).toContain("5 Jan");
     expect(text).toContain("14:30");
+  });
+});
+
+describe("formatPrice", () => {
+  it.each([
+    [0, "Free"],
+    [250, "Rs 250"],
+    [1500, "Rs 1,500"],
+  ])("shows %i as %s", (price, expected) => {
+    expect(formatPrice(price)).toBe(expected);
+  });
+});
+
+describe("conditionLabel", () => {
+  it("turns the stored value into a readable label", () => {
+    expect(conditionLabel("like_new")).toBe("Like new");
+    expect(conditionLabel("mystery")).toBe("mystery");
   });
 });

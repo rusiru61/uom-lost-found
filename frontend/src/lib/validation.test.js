@@ -73,3 +73,32 @@ describe("validatePhone", () => {
     }
   });
 });
+
+describe("validateListing", () => {
+  const complete = {
+    title: "Casio fx-991EX",
+    description: "Barely used",
+    price: "1500",
+  };
+
+  it("accepts a complete listing, including a free one", async () => {
+    const { validateListing } = await loadValidation({ requireUni: false });
+
+    expect(validateListing(complete)).toEqual({});
+    expect(validateListing({ ...complete, price: "0" })).toEqual({});
+  });
+
+  it("flags missing text and unusable prices", async () => {
+    const { validateListing } = await loadValidation({ requireUni: false });
+
+    expect(Object.keys(validateListing({ ...complete, title: "  ", description: "" }))).toEqual(
+      ["title", "description"]
+    );
+
+    for (const price of ["", "-5", "12.5", "abc", "1000001"]) {
+      expect(validateListing({ ...complete, price }).price).toBe(
+        "Enter a whole price between 0 and 1,000,000."
+      );
+    }
+  });
+});

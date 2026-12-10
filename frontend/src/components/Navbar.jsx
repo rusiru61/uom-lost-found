@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { ClipboardList, Home, LogIn, PlusCircle, Search, User, Shield } from "lucide-react";
+import { ClipboardList, Home, LogIn, PlusCircle, Search, Shield, Store, User } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import Logo from "./Logo";
@@ -8,12 +8,13 @@ import { useToast } from "./ui/Toast";
 import { useIsAdmin } from "../hooks/useIsAdmin";
 
 const links = [
-  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/", label: "Home", icon: Home, end: true, hideOnPhone: true },
   { to: "/browse", label: "Browse", icon: Search },
+  { to: "/marketplace", label: "Market", icon: Store },
   { to: "/create-item", label: "Post", icon: PlusCircle, authOnly: true },
   { to: "/my-activity", label: "Activity", icon: ClipboardList, authOnly: true },
   { to: "/profile", label: "Profile", icon: User, authOnly: true },
-  { to: "/admin", label: "Admin", icon: Shield, adminOnly: true },
+  { to: "/admin", label: "Admin", icon: Shield, adminOnly: true, hideOnPhone: true },
 ];
 
 function Navbar() {
@@ -79,7 +80,9 @@ function Navbar() {
       {/* Bottom tab bar: phones only */}
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-md">
-          {visible.map(({ to, label, icon: Icon, end }) => (
+          {visible
+            .filter((l) => !l.hideOnPhone)
+            .map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={tabLink}>
               <Icon size={22} />
               {label}

@@ -1,12 +1,42 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { dismissReport, removeComment, removeItem } from "../api/admin";
+import {
+  dismissReport,
+  removeComment,
+  removeItem,
+  removeListing,
+} from "../api/admin";
 import { REPORT_REASONS } from "../lib/constants";
 import { getErrorMessage } from "../lib/errors";
 import { formatDateTime } from "../lib/format";
 import Button from "./ui/Button";
 import { useToast } from "./ui/Toast";
+
+const KINDS = {
+  item: {
+    chip: "Item",
+    link: (r) => `/items/${r.item_id}`,
+    remove: (r) => removeItem(r.target_id),
+    button: "Remove item",
+    warning:
+      "Remove this item and its claims, comments and chat? This can't be undone.",
+  },
+  listing: {
+    chip: "Listing",
+    link: (r) => `/marketplace/${r.item_id}`,
+    remove: (r) => removeListing(r.target_id),
+    button: "Remove listing",
+    warning: "Remove this listing? This can't be undone.",
+  },
+  comment: {
+    chip: "Comment",
+    link: (r) => `/items/${r.item_id}`,
+    remove: (r) => removeComment(r.target_id),
+    button: "Remove comment",
+    warning: "Remove this comment? This can't be undone.",
+  },
+};
 
 function reasonLabel(value) {
   return REPORT_REASONS.find((r) => r.value === value)?.label ?? value;
@@ -17,7 +47,7 @@ function ReportRow({ report, onChanged }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const isItem = report.target_type === "item";
+  const kind = KINDS[report.target_type];
   const target = report.target;
 
   async function run(action, message) {
@@ -38,7 +68,7 @@ function ReportRow({ report, onChanged }) {
     <div className="rounded-2xl border border-line bg-white p-4">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white">
-          {isItem ? "Item" : "Comment"}
+          {kind.chip}
         </span>
         <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-700">
           {reasonLabel(report.reason)}
@@ -56,16 +86,16 @@ function ReportRow({ report, onChanged }) {
       <div className="mt-3 rounded-xl bg-cream px-3 py-2 text-sm">
         {!target ? (
           <span className="text-muted">This content was already removed.</span>
-        ) : isItem ? (
-          <span className="font-semibold">{target.title}</span>
-        ) : (
+        ) : report.target_type === "comment" ? (
           <span className="whitespace-pre-line">{target.text}</span>
+        ) : (
+          <span className="font-semibold">{target.title}</span>
         )}
       </div>
 
       {target && (
         <Link
-          to={`/items/${report.item_id}`}
+          to={kind.link(report)}
           className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline"
         >
           View item
@@ -75,25 +105,13 @@ function ReportRow({ report, onChanged }) {
       {report.status === "open" &&
         (confirming ? (
           <div className="mt-4">
-            <p className="text-sm">
-              {isItem
-                ? "Remove this item and its claims, comments and chat? This can't be undone."
-                : "Remove this comment? This can't be undone."}
-            </p>
+            <p className="text-sm">{kind.warning}</p>
             <div className="mt-3 flex gap-2">
               <Button
                 size="sm"
                 variant="danger"
                 disabled={busy}
-                onClick={() =>
-                  run(
-                    () =>
-                      isItem
-                        ? removeItem(report.target_id)
-                        : removeComment(report.target_id),
-                    "Content removed"
-                  )
-                }
+                onClick={() => run(() => kind.remove(report), "Content removed")}
               >
                 {busy ? "Removing..." : "Yes, remove"}
               </Button>
@@ -119,7 +137,7 @@ function ReportRow({ report, onChanged }) {
             </Button>
             {target && (
               <Button size="sm" variant="danger" onClick={() => setConfirming(true)}>
-                {isItem ? "Remove item" : "Remove comment"}
+                {kind.button}
               </Button>
             )}
           </div>
