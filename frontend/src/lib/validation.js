@@ -31,3 +31,24 @@ export function validatePhone(value) {
     ? ""
     : "Enter a valid phone number, like 0771234567.";
 }
+
+const MAX_LISTING_PRICE = 1000000;
+
+/** Returns an object of messages keyed by field; empty means the form is fine. */
+export function validateListing(form) {
+  const errors = {};
+  const price = Number(form.price);
+
+  if (!form.title.trim()) errors.title = "Add a short title.";
+  if (!form.description.trim()) errors.description = "Describe the item.";
+  if (
+    form.price === "" ||
+    !Number.isInteger(price) ||
+    price < 0 ||
+    price > MAX_LISTING_PRICE
+  ) {
+    errors.price = "Enter a whole price between 0 and 1,000,000.";
+  }
+
+  return errors;
+}

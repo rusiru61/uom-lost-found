@@ -24,3 +24,26 @@ export const REPORT_REASONS = [
   { value: "scam", label: "Looks like a scam" },
   { value: "other", label: "Something else" },
 ];
+
+export const LISTING_CATEGORIES = [
+  "Books",
+  "Calculators",
+  "Electronics",
+  "Stationery",
+  "Hostel items",
+  "Clothing",
+  "Other",
+];
+
+export const CONDITIONS = [
+  { value: "new", label: "New" },
+  { value: "like_new", label: "Like new" },
+  { value: "good", label: "Good" },
+  { value: "fair", label: "Fair" },
+];
+
+export const LISTING_SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "price_low", label: "Price: low to high" },
+  { value: "price_high", label: "Price: high to low" },
+];

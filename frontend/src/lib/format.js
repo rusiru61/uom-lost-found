@@ -1,3 +1,5 @@
+import { CONDITIONS } from "./constants";
+
 export function formatDateTime(value) {
   if (!value) return "";
   const d = new Date(value);
@@ -16,4 +18,24 @@ export function toWhatsAppNumber(phone) {
   if (phone.trim().startsWith("+")) return digits;
   if (digits.startsWith("0")) return `94${digits.slice(1)}`;
   return digits;
+}
+
+/** Price in rupees; 0 means free. */
+export function formatPrice(price) {
+  return price === 0 ? "Free" : `Rs ${price.toLocaleString("en-US")}`;
+}
+
+export function conditionLabel(value) {
+  return CONDITIONS.find((c) => c.value === value)?.label ?? value;
+}
+
+export function formatDate(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }

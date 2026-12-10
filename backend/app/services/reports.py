@@ -10,6 +10,7 @@ from app.services.items import get_item_or_404
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.utils.time import to_iso
+from app.services.listings import get_listing_or_404
 
 
 async def _save_report(
@@ -66,6 +67,18 @@ async def report_comment(
     )
 
 
+async def report_listing(listing_id: str, reporter_id: str, data: ReportCreate) -> dict:
+    listing = await get_listing_or_404(listing_id)
+
+    if listing["seller_id"] == reporter_id:
+        raise BadRequestError("You can't report your own listing.")
+
+    # `item_id` holds the parent record's id for every kind of report
+    return await _save_report(
+        ReportTarget.LISTING, listing_id, listing_id, reporter_id, data
+    )
+
+
 async def list_reports(status: ReportStatus, *, page: int, page_size: int):
     query = {"status": status.value}
     total = await db.reports.count_documents(query)
@@ -82,6 +95,9 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
     item_ids = [ObjectId(d["target_id"]) for d in docs if d["target_type"] == "item"]
     comment_ids = [
         ObjectId(d["target_id"]) for d in docs if d["target_type"] == "comment"
+    ]
+    listing_ids = [
+        ObjectId(d["target_id"]) for d in docs if d["target_type"] == "listing"
     ]
     reporter_ids = list({ObjectId(d["reporter_id"]) for d in docs})
 
@@ -104,6 +120,15 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
         else {}
     )
 
+    listings = (
+        {
+            str(listing["_id"]): listing
+            async for listing in db.listings.find({"_id": {"$in": listing_ids}})
+        }
+        if listing_ids
+        else {}
+    )
+
     rows = []
     for doc in docs:
         target = None
@@ -115,6 +140,14 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "title": item["title"],
                     "image_url": item.get("image_url"),
                     "item_status": item["status"],
+                }
+        elif doc["target_type"] == ReportTarget.LISTING.value:
+            listing = listings.get(doc["target_id"])
+            if listing:
+                target = {
+                    "title": listing["title"],
+                    "image_url": listing.get("image_url"),
+                    "item_status": listing["status"],
                 }
         else:
             comment = comments.get(doc["target_id"])

@@ -23,6 +23,10 @@ const EditItem = lazy(() => import("./pages/EditItem"));
 const MyActivity = lazy(() => import("./pages/MyActivity"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Admin = lazy(() => import("./pages/Admin"));
+const Marketplace = lazy(() => import("./pages/Marketplace"));
+const ListingDetails = lazy(() => import("./pages/ListingDetails"));
+const CreateListing = lazy(() => import("./pages/CreateListing"));
+const EditListing = lazy(() => import("./pages/EditListing"));
 
 function App() {
   return (
@@ -53,6 +57,8 @@ function App() {
           {/* app shell */}
           <Route element={<MainLayout />}>
             <Route path="/browse" element={<Home />} />
+            <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/marketplace/:listingId" element={<ListingDetails />} />
             <Route path="/items/:itemId" element={<ItemDetails />} />
 
             <Route element={<ProtectedRoute />}>
@@ -61,6 +67,8 @@ function App() {
               <Route path="/my-activity" element={<MyActivity />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/marketplace/new" element={<CreateListing />} />
+              <Route path="/marketplace/:listingId/edit" element={<EditListing />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

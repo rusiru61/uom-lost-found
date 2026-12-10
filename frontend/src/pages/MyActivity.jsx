@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { ClipboardList, PackageSearch } from "lucide-react";
+import { ClipboardList, PackageSearch, Store } from "lucide-react";
 
 import { getMyClaims, getMyItems, getMySummary } from "../api/activity";
-import { MyClaimRow, MyItemRow } from "../components/ActivityRows";
+import { MyClaimRow, MyItemRow, MyListingRow } from "../components/ActivityRows";
 import PagedList from "../components/PagedList";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
@@ -10,10 +10,12 @@ import { STATUSES } from "../lib/constants";
 import { Link } from "react-router-dom";
 import { getProfile } from "../api/profile";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { getMyListings } from "../api/listings";
 
 const TABS = [
   { id: "posts", label: "My posts" },
   { id: "claims", label: "My claims" },
+  { id: "listings", label: "My listings" },
 ];
 
 const FILTERS = [{ value: "", label: "All" }, ...STATUSES];
@@ -111,7 +113,21 @@ function MyActivity() {
       </div>
 
       <div className="mt-5">
-        {tab === "posts" ? (
+        {tab === "listings" ? (
+          <PagedList
+            key="listings"
+            fetchPage={getMyListings}
+            renderItem={(listing) => <MyListingRow listing={listing} />}
+            empty={
+              <EmptyState
+                icon={Store}
+                title="You haven't listed anything"
+                text="Got a spare textbook or calculator? List it for other students."
+                action={<Button to="/marketplace/new">Sell something</Button>}
+              />
+            }
+          />
+        ) : tab === "posts" ? (
           <>
             <div className="mb-4 flex flex-wrap gap-2">
               {FILTERS.map((f) => (

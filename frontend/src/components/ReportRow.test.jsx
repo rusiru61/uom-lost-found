@@ -10,6 +10,7 @@ vi.mock("../api/admin", () => ({
   dismissReport: vi.fn(),
   removeItem: vi.fn(),
   removeComment: vi.fn(),
+  removeListing: vi.fn(),
 }));
 
 const report = {

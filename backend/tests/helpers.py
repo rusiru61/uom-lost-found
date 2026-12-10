@@ -33,3 +33,16 @@ def item_payload(**overrides):
     }
     payload.update(overrides)
     return payload
+
+
+def listing_payload(**overrides):
+    payload = {
+        "title": "Engineering Mathematics textbook",
+        "description": "Lightly used, no highlighting",
+        "category": "Books",
+        "condition": "good",
+        "price": 1500,
+        "location": "Hostel",
+    }
+    payload.update(overrides)
+    return payload

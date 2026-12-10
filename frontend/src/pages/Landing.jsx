@@ -71,6 +71,23 @@ function Landing() {
         ))}
       </section>
 
+      <section className="px-6 pb-10 md:px-10">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-card bg-ink p-6 text-white md:flex-row md:items-center md:p-8">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight">
+              Hostel marketplace
+            </h2>
+            <p className="mt-1 text-sm text-white/70">
+              Buy, sell or give away second-hand books, calculators and hostel
+              items.
+            </p>
+          </div>
+          <Button to="/marketplace" variant="secondary">
+            Visit the marketplace
+          </Button>
+        </div>
+      </section>
+
       <LatestItems />
 
       <section className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-6 md:px-10">

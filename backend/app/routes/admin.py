@@ -5,6 +5,7 @@ from app.schemas.report import AdminReport, ReportStatus
 from app.services import items as item_service
 from app.services import reports as report_service
 from app.utils.admin import require_admin
+from app.services import listings as listing_service
 
 router = APIRouter(
     prefix="/admin",
@@ -35,3 +36,8 @@ async def remove_item(item_id: str):
 @router.delete("/comments/{comment_id}")
 async def remove_comment(comment_id: str):
     return await report_service.remove_comment(comment_id)
+
+
+@router.delete("/listings/{listing_id}")
+async def remove_listing(listing_id: str):
+    return await listing_service.admin_delete_listing(listing_id)
