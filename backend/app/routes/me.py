@@ -7,6 +7,8 @@ from app.services import activity as activity_service
 from app.utils.auth import get_current_user
 from app.schemas.user import ProfileResponse, ProfileUpdate
 from app.services import profile as profile_service
+from app.schemas.listing import ListingResponse, ListingSort, ListingStatus
+from app.services import listings as listing_service
 
 router = APIRouter(prefix="/me", tags=["My activity"])
 
@@ -50,3 +52,23 @@ async def update_my_profile(
     user_id: str = Depends(get_current_user),
 ):
     return await profile_service.update_profile(user_id, data)
+
+
+@router.get("/listings", response_model=PaginatedResponse[ListingResponse])
+async def my_listings(
+    status: ListingStatus | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    user_id: str = Depends(get_current_user),
+):
+    return await listing_service.list_listings(
+        category=None,
+        location=None,
+        status=status,
+        max_price=None,
+        sort=ListingSort.NEWEST,
+        search=None,
+        seller_id=user_id,
+        page=page,
+        page_size=page_size,
+    )

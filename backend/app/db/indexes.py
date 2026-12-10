@@ -138,3 +138,16 @@ async def create_indexes():
         name="report_queue_index",
     )
     await db.reports.create_index("item_id")
+
+    await db.listings.create_index(
+        [("title", TEXT), ("description", TEXT)],
+        name="listing_text_search",
+    )
+    await db.listings.create_index(
+        [("status", 1), ("category", 1), ("created_at", -1)],
+        name="listing_feed_index",
+    )
+    await db.listings.create_index(
+        [("seller_id", 1), ("created_at", -1)],
+        name="my_listings_index",
+    )

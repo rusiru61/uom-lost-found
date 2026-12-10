@@ -7,6 +7,7 @@ from pydantic import BaseModel, StringConstraints
 class ReportTarget(str, Enum):
     ITEM = "item"
     COMMENT = "comment"
+    LISTING = "listing"
 
 
 class ReportReason(str, Enum):
