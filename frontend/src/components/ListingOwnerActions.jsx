@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { CheckCircle2, MessageCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
 
 import { deleteListing, setListingStatus } from "../api/listings";
 import { getErrorMessage } from "../lib/errors";
@@ -65,6 +65,11 @@ function ListingOwnerActions({ listing, onChanged }) {
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
+          <Button to="/messages" variant="secondary" size="sm">
+            <MessageCircle size={16} />
+            Messages
+          </Button>
+
           <Button to={`/marketplace/${listing.id}/edit`} variant="secondary" size="sm">
             <Pencil size={16} />
             Edit

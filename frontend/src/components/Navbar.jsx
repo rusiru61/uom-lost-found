@@ -1,11 +1,22 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { ClipboardList, Home, LogIn, PlusCircle, Search, Shield, Store, User } from "lucide-react";
+import {
+  ClipboardList,
+  Home,
+  LogIn,
+  MessageCircle,
+  PlusCircle,
+  Search,
+  Shield,
+  Store,
+  User,
+} from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import { useIsAdmin } from "../hooks/useIsAdmin";
+import { useUnreadMessages } from "../hooks/useUnreadMessages";
 import Logo from "./Logo";
 import Button from "./ui/Button";
 import { useToast } from "./ui/Toast";
-import { useIsAdmin } from "../hooks/useIsAdmin";
 
 const links = [
   { to: "/", label: "Home", icon: Home, end: true, hideOnPhone: true },
@@ -22,6 +33,7 @@ function Navbar() {
   const toast = useToast();
   const { isAuthenticated, logout } = useAuth();
   const { isAdmin } = useIsAdmin();
+  const unread = useUnreadMessages();
 
   const visible = links.filter(
     (l) => (!l.authOnly || isAuthenticated) && (!l.adminOnly || isAdmin)
@@ -43,6 +55,11 @@ function Navbar() {
       isActive ? "text-brand-500" : "text-muted"
     }`;
 
+  const messagesLink = ({ isActive }) =>
+    `relative flex h-10 w-10 items-center justify-center rounded-full transition ${
+      isActive ? "bg-brand-50 text-brand-600" : "text-muted hover:text-ink"
+    }`;
+
   return (
     <>
       {/* Top bar: logo on every screen, links from md up */}
@@ -58,21 +75,36 @@ function Navbar() {
             ))}
           </div>
 
-          <div className="hidden items-center gap-2 md:flex">
-            {isAuthenticated ? (
-              <Button variant="secondary" size="sm" onClick={handleLogout}>
-                Log out
-              </Button>
-            ) : (
-              <>
-                <Button to="/login" variant="ghost" size="sm">
-                  Log in
-                </Button>
-                <Button to="/register" size="sm">
-                  Register
-                </Button>
-              </>
+          <div className="flex items-center gap-2">
+            {isAuthenticated && (
+              <NavLink
+                to="/messages"
+                aria-label={unread > 0 ? `Messages (${unread} unread)` : "Messages"}
+                className={messagesLink}
+              >
+                <MessageCircle size={20} />
+                {unread > 0 && (
+                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-lost ring-2 ring-white" />
+                )}
+              </NavLink>
             )}
+
+            <div className="hidden items-center gap-2 md:flex">
+              {isAuthenticated ? (
+                <Button variant="secondary" size="sm" onClick={handleLogout}>
+                  Log out
+                </Button>
+              ) : (
+                <>
+                  <Button to="/login" variant="ghost" size="sm">
+                    Log in
+                  </Button>
+                  <Button to="/register" size="sm">
+                    Register
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </nav>
       </header>
@@ -83,11 +115,11 @@ function Navbar() {
           {visible
             .filter((l) => !l.hideOnPhone)
             .map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={tabLink}>
-              <Icon size={22} />
-              {label}
-            </NavLink>
-          ))}
+              <NavLink key={to} to={to} end={end} className={tabLink}>
+                <Icon size={22} />
+                {label}
+              </NavLink>
+            ))}
 
           {!isAuthenticated && (
             <NavLink to="/login" className={tabLink}>

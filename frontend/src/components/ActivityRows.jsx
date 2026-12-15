@@ -8,7 +8,7 @@ import { conditionLabel, formatPrice } from "../lib/format";
 const rowClass =
   "flex items-center gap-3 rounded-2xl border border-line bg-white p-3 transition hover:shadow-soft";
 
-function Thumb({ url }) {
+export function Thumb({ url }) {
   return url ? (
     <img src={optimizedImage(url, 160)} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
   ) : (
