@@ -58,3 +58,14 @@ async def notify_chat_message(recipient_id: str, item_id: str, item_title: str) 
         recipient_id,
         lambda name: chat_message_email(name, item_title, _item_link(item_id)),
     )
+
+
+async def notify_conversation_message(
+    recipient_id: str, conversation_id: str, listing_title: str
+) -> None:
+    await _notify(
+        recipient_id,
+        lambda name: chat_message_email(
+            name, listing_title, f"{FRONTEND_URL}/messages/{conversation_id}"
+        ),
+    )

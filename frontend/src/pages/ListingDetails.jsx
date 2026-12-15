@@ -21,6 +21,7 @@ import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { conditionLabel, formatDate, formatPrice } from "../lib/format";
 import { optimizedImage } from "../lib/images";
+import ContactSeller from "../components/ContactSeller";
 
 function DetailRow({ icon: Icon, children }) {
   return (
@@ -174,6 +175,7 @@ function ListingDetails() {
         </div>
       </div>
 
+      {!isOwner && <ContactSeller key={listingId} listing={listing} />}
       {isOwner && <ListingOwnerActions listing={listing} onChanged={refresh} />}
     </div>
   );

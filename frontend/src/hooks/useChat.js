@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { getChat, openChatSocket, sendChatMessage } from "../api/chat";
 import { useAuth } from "../context/AuthContext";
 
 const HEARTBEAT_MS = 25000;
@@ -16,7 +15,11 @@ function mergeMessages(current, incoming) {
   return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-export function useChat(itemId) {
+/**
+ * adapter = { load(before) -> { messages, has_more }, send(text) -> message, open() -> WebSocket }.
+ * Build it with useMemo so it stays the same object between renders.
+ */
+export function useChat(adapter) {
   const { token } = useAuth();
 
   const [access, setAccess] = useState("checking"); // checking | allowed | denied | error
@@ -26,16 +29,19 @@ export function useChat(itemId) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // 1. Load the latest messages. A 403/404 means this person isn't on the claim.
+  // 1. Load the latest messages. A 403/404 means this person isn't in the chat.
   useEffect(() => {
     let cancelled = false;
 
-    getChat(itemId)
+    adapter
+      .load()
       .then((page) => {
         if (cancelled) return;
         setMessages(page.messages);
         setHasMore(page.has_more);
         setAccess("allowed");
+        // Opening a chat marks it as read, so the navbar can drop its unread dot
+        window.dispatchEvent(new Event("chat-read"));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -45,7 +51,7 @@ export function useChat(itemId) {
     return () => {
       cancelled = true;
     };
-  }, [itemId, reloadKey]);
+  }, [adapter, reloadKey]);
 
   // 2. Keep a live connection open, and reconnect if it drops.
   useEffect(() => {
@@ -58,7 +64,7 @@ export function useChat(itemId) {
     let closedByUs = false;
 
     function connect() {
-      socket = openChatSocket(itemId);
+      socket = adapter.open();
 
       // The token goes in the first message, never in the URL
       socket.onopen = () => {
@@ -80,7 +86,8 @@ export function useChat(itemId) {
           setConnection("live");
 
           // Catch up on anything sent while we were disconnected
-          getChat(itemId)
+          adapter
+            .load()
             .then((page) => setMessages((list) => mergeMessages(list, page.messages)))
             .catch(() => {});
 
@@ -121,10 +128,10 @@ export function useChat(itemId) {
       clearTimeout(retryTimer);
       socket?.close();
     };
-  }, [access, itemId, token]);
+  }, [access, adapter, token]);
 
   async function send(text) {
-    const message = await sendChatMessage(itemId, text);
+    const message = await adapter.send(text);
     setMessages((list) => mergeMessages(list, [message]));
   }
 
@@ -133,7 +140,7 @@ export function useChat(itemId) {
 
     setLoadingOlder(true);
     try {
-      const page = await getChat(itemId, messages[0].id);
+      const page = await adapter.load(messages[0].id);
       setMessages((list) => mergeMessages(list, page.messages));
       setHasMore(page.has_more);
     } finally {

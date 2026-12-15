@@ -27,6 +27,8 @@ const Marketplace = lazy(() => import("./pages/Marketplace"));
 const ListingDetails = lazy(() => import("./pages/ListingDetails"));
 const CreateListing = lazy(() => import("./pages/CreateListing"));
 const EditListing = lazy(() => import("./pages/EditListing"));
+const Messages = lazy(() => import("./pages/Messages"));
+const Conversation = lazy(() => import("./pages/Conversation"));
 
 function App() {
   return (
@@ -69,6 +71,8 @@ function App() {
               <Route path="/admin" element={<Admin />} />
               <Route path="/marketplace/new" element={<CreateListing />} />
               <Route path="/marketplace/:listingId/edit" element={<EditListing />} />
+              <Route path="/messages" element={<Messages />} />
+              <Route path="/messages/:conversationId" element={<Conversation />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

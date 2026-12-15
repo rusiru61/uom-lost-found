@@ -17,3 +17,12 @@ export function openChatSocket(itemId) {
   const base = API_BASE.replace(/^http/, "ws");
   return new WebSocket(`${base}/items/${itemId}/chat/ws`);
 }
+
+/** What the chat hook needs to run a claim chat. Build it with useMemo. */
+export function itemChatAdapter(itemId) {
+  return {
+    load: (before = null) => getChat(itemId, before),
+    send: (text) => sendChatMessage(itemId, text),
+    open: () => openChatSocket(itemId),
+  };
+}
