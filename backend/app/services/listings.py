@@ -177,11 +177,23 @@ async def set_status(listing_id: str, status: ListingStatus, user_id: str) -> di
 
 
 async def _purge_listing(doc: dict) -> None:
+    listing_id = str(doc["_id"])
+
+    conversation_ids = [
+        str(c["_id"])
+        async for c in db.conversations.find(
+            {"listing_id": listing_id}, projection={"_id": 1}
+        )
+    ]
+    if conversation_ids:
+        await db.messages.delete_many({"conversation_id": {"$in": conversation_ids}})
+        await db.conversations.delete_many({"listing_id": listing_id})
+
     await db.listings.delete_one({"_id": doc["_id"]})
 
     # Reports about a listing that's gone are settled
     await db.reports.update_many(
-        {"target_type": "listing", "target_id": str(doc["_id"]), "status": "open"},
+        {"target_type": "listing", "target_id": listing_id, "status": "open"},
         {"$set": {"status": "actioned"}},
     )
 

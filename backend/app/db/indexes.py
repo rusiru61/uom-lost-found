@@ -151,3 +151,18 @@ async def create_indexes():
         [("seller_id", 1), ("created_at", -1)],
         name="my_listings_index",
     )
+
+    await db.conversations.create_index(
+        [("listing_id", 1), ("buyer_id", 1)],
+        unique=True,
+        name="one_conversation_per_buyer_per_listing",
+    )
+    await db.conversations.create_index(
+        [("buyer_id", 1), ("last_message_at", -1)], name="buyer_inbox_index"
+    )
+    await db.conversations.create_index(
+        [("seller_id", 1), ("last_message_at", -1)], name="seller_inbox_index"
+    )
+    await db.messages.create_index(
+        [("conversation_id", 1), ("_id", -1)], name="conversation_history_index"
+    )
