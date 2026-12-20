@@ -12,6 +12,7 @@ import AuthHeader from "./AuthHeader";
 import AuthField from "./AuthField";
 import AuthButton from "./AuthButton";
 import SwitchButton from "./SwitchButton";
+import DemoLogins from "./DemoLogins";
 
 function LoginForm({ active, onSwitch }) {
   const navigate = useNavigate();
@@ -148,6 +149,7 @@ function LoginForm({ active, onSwitch }) {
           />
         </motion.div>
       </form>
+      <DemoLogins />
     </motion.div>
   );
 }
