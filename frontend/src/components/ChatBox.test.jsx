@@ -83,4 +83,10 @@ describe("ChatBox", () => {
 
     expect(chat.loadOlder).toHaveBeenCalledTimes(1);
   });
+
+  it("explains how updates arrive when live delivery is off", () => {
+    renderWithProviders(<ChatBox chat={makeChat({ connection: "polling" })} />);
+
+    expect(screen.getByText("Updates every few seconds")).toBeInTheDocument();
+  });
 });

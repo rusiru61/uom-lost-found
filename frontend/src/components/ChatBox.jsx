@@ -14,6 +14,7 @@ const STATUS = {
   connecting: { label: "Connecting...", dot: "bg-amber-400" },
   offline: { label: "Reconnecting...", dot: "bg-amber-400" },
   closed: { label: "Offline", dot: "bg-gray-400" },
+  polling: { label: "Updates every few seconds", dot: "bg-found" },
 };
 
 /** `chat` is what the useChat hook returns. */

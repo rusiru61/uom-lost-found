@@ -5,6 +5,8 @@ import { useAuth } from "../context/AuthContext";
 const HEARTBEAT_MS = 25000;
 const MAX_RETRY_MS = 15000;
 const CLOSE_NOT_ALLOWED = 4401;
+// Used only when live delivery is switched off (see VITE_CHAT_TRANSPORT)
+const DEFAULT_POLL_MS = 5000;
 
 /** Merge by id so a message that arrives twice (reply and push) shows once. */
 function mergeMessages(current, incoming) {
@@ -21,6 +23,9 @@ function mergeMessages(current, incoming) {
  */
 export function useChat(adapter) {
   const { token } = useAuth();
+  // Some free hosts block WebSockets. Setting VITE_CHAT_TRANSPORT=polling makes the
+  // chat check for new messages every few seconds instead of keeping a live connection.
+  const polling = import.meta.env.VITE_CHAT_TRANSPORT === "polling";
 
   const [access, setAccess] = useState("checking"); // checking | allowed | denied | error
   const [messages, setMessages] = useState([]);
@@ -56,6 +61,22 @@ export function useChat(adapter) {
   // 2. Keep a live connection open, and reconnect if it drops.
   useEffect(() => {
     if (access !== "allowed") return;
+
+    if (polling) {
+      const pollMs = Number(import.meta.env.VITE_CHAT_POLL_MS) || DEFAULT_POLL_MS;
+
+      const timer = setInterval(() => {
+        // Don't keep a sleeping free server awake for a tab nobody is looking at
+        if (document.visibilityState === "hidden") return;
+
+        adapter
+          .load()
+          .then((page) => setMessages((list) => mergeMessages(list, page.messages)))
+          .catch(() => {});
+      }, pollMs);
+
+      return () => clearInterval(timer);
+    }
 
     let socket = null;
     let heartbeat = null;
@@ -128,7 +149,7 @@ export function useChat(adapter) {
       clearTimeout(retryTimer);
       socket?.close();
     };
-  }, [access, adapter, token]);
+  }, [access, adapter, token, polling]);
 
   async function send(text) {
     const message = await adapter.send(text);
@@ -157,7 +178,7 @@ export function useChat(adapter) {
     access,
     messages,
     hasMore,
-    connection,
+    connection: polling ? "polling" : connection,
     loadingOlder,
     send,
     loadOlder,
