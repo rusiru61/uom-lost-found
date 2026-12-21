@@ -1,10 +1,8 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, WebSocket
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from app.schemas.chat import MessageCreate, MessagePage, MessageResponse
 from app.services import chat as chat_service
-from app.services.handover import get_participants
 from app.utils.auth import get_current_user
-from app.utils.chat_socket import serve_chat_socket
 from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(prefix="/items", tags=["Chat"])
@@ -32,11 +30,3 @@ async def send_chat_message(
     user_id: str = Depends(get_current_user),
 ):
     return await chat_service.send_message(item_id, message, user_id, background_tasks)
-
-
-@router.websocket("/{item_id}/chat/ws")
-async def chat_socket(websocket: WebSocket, item_id: str):
-    async def check(user_id: str):
-        return await get_participants(item_id, user_id)
-
-    await serve_chat_socket(websocket, item_id, check)

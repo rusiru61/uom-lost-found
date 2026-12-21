@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, WebSocket
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 
 from app.schemas.chat import MessageCreate
 from app.schemas.conversation import (
@@ -12,7 +12,6 @@ from app.schemas.conversation import (
 from app.schemas.pagination import PaginatedResponse
 from app.services import conversations as conversation_service
 from app.utils.auth import get_current_user
-from app.utils.chat_socket import serve_chat_socket
 from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(tags=["Messages"])
@@ -93,16 +92,4 @@ async def send_message(
 ):
     return await conversation_service.send_message(
         conversation_id, message, user_id, background_tasks
-    )
-
-
-@router.websocket("/conversations/{conversation_id}/ws")
-async def conversation_socket(websocket: WebSocket, conversation_id: str):
-    async def check(user_id: str):
-        return await conversation_service.get_conversation_for_user(
-            conversation_id, user_id
-        )
-
-    await serve_chat_socket(
-        websocket, conversation_service.room_key(conversation_id), check
     )
