@@ -7,6 +7,7 @@ os.environ["DATABASE_NAME"] = "uom_lost_found_test"
 os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
 os.environ["ALLOWED_EMAIL_DOMAINS"] = ""
 os.environ["ADMIN_EMAILS"] = ""
+os.environ["CORS_ORIGINS"] = "http://localhost:5173"
 
 import pytest
 

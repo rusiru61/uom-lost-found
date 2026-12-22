@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { CheckCircle2, Moon } from "lucide-react";
 
-import api, { API_BASE } from "../api/client";
+import api from "../api/client";
 import Button from "./ui/Button";
 
 const POLL_MS = 4000;
 
 function ServerWakeBanner() {
+  const { pathname, search } = useLocation();
   const [status, setStatus] = useState("hidden"); // hidden | asleep | ready
 
   // Listen for failed requests, and check the server once when the site opens
@@ -39,7 +41,8 @@ function ServerWakeBanner() {
     };
   }, [status]);
 
-  if (status === "hidden") return null;
+  // The wake page does this job itself
+  if (status === "hidden" || pathname === "/wake") return null;
 
   return (
     <div
@@ -57,15 +60,13 @@ function ServerWakeBanner() {
 
           <p className="mt-2 text-sm text-muted">
             This demo runs on a free host that sleeps when nobody is using it.
-            Open the server in a new tab, wait about a minute until that page
-            loads, then come back here.
+            Click the button, wait about a minute while the host wakes up, and
+            you'll be brought right back here.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button
-              href={`${API_BASE}/`}
-              target="_blank"
-              rel="noopener noreferrer"
+              to={`/wake?return=${encodeURIComponent(pathname + search)}`}
               size="sm"
             >
               Wake the server

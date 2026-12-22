@@ -30,6 +30,7 @@ const CreateListing = lazy(() => import("./pages/CreateListing"));
 const EditListing = lazy(() => import("./pages/EditListing"));
 const Messages = lazy(() => import("./pages/Messages"));
 const Conversation = lazy(() => import("./pages/Conversation"));
+const Wake = lazy(() => import("./pages/Wake"));
 
 function App() {
   return (
@@ -56,6 +57,7 @@ function App() {
           {/* public marketing shell */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<Landing />} />
+            <Route path="/wake" element={<Wake />} />
           </Route>
 
           {/* app shell */}
