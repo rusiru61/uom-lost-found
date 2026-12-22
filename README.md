@@ -4,13 +4,13 @@ A web app for University of Moratuwa students to report lost and found items, pr
 
 ![CI](https://github.com/rusiru61/uom-lost-found/actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** <coming soon> (free hosting: the first load after idle can take about a minute while the API wakes up)
+**Live demo:** https://uom-lost-found.weraheraweerasekara.workers.dev (free hosting: the first load after idle can take about a minute while the API wakes up)
 
 ![Landing page](docs/screenshots/landing.png)
 
 ## Try it in two minutes
 
-On the login page, use the **demo account buttons**, or log in with password `DemoPass123`:
+On the login page, use the **demo account buttons**, or log in with password `DemoPass123`. Chat on the demo updates every few seconds :
 
 | Account | Email | What to look at |
 |---|---|---|
@@ -56,7 +56,7 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 | Services | Cloudinary (images), Brevo (email) |
 | Testing | pytest (backend), Vitest and Testing Library (frontend) |
 | DevOps | Docker, docker-compose, GitHub Actions |
-| Hosting | Vercel (frontend), Render (backend), Atlas, all on free tiers |
+| Hosting | React app (Cloudflare Pages), FastAPI (SnapDeploy) |
 
 ## Architecture
 
@@ -84,7 +84,7 @@ backend/app
 - **Services layer and domain errors.** Services raise plain errors (`NotFoundError`, `ForbiddenError`) and one handler turns them into HTTP responses, so business logic never depends on HTTP details and is easy to test.
 - **Ownership checks without a stored answer.** The verification question has no "correct answer" in the database. The finder is holding the item and judges the claim, and there's no secret to leak.
 - **Privacy by construction.** Phone numbers only come from one endpoint that checks you're the finder or the approved claimant. A test asserts they never appear in item, claim or listing responses.
-- **Chat: HTTP to send, WebSocket to deliver.** Sending is a normal request (validation, rate limits and errors for free); the socket only pushes. The token is sent as the first message, not in the URL, so it doesn't end up in logs. Clients reconnect with backoff and catch up from history, which also suits free hosting that restarts.
+- Live chat between the finder and claimant, with WebSockets where the host allows them and a polling fallback elsewhere.
 - **Race conditions handled by the database.** Unique indexes enforce one approved claim per item, one claim per user per item, one conversation per buyer per listing, and one report per user per target, even if two requests arrive at once.
 - **Rate limits follow the user, not the IP.** Hostel Wi-Fi shares one address among many students, so limiting by IP would block innocent users. Only login and registration use the IP.
 - **Tokens for email links are random, stored only as hashes, single use and short-lived.** Verification uses a POST so email scanners can't consume the link. "Forgot password" and "resend" answer identically whether or not the account exists.
@@ -145,12 +145,13 @@ docker compose up --build
 | `VITE_API_URL` | Backend address |
 | `VITE_REQUIRE_UNI_EMAIL` | Show the university-email rule on the sign-up form |
 | `VITE_DEMO_LOGINS` | Show the demo login buttons |
+| `VITE_CHAT_TRANSPORT` | websocket by default, or polling for hosts that block WebSockets |
 
 ## Tests and CI
 
 ```bash
-cd backend && pytest -q     # 157 tests (needs MongoDB; uses its own test database)
-cd frontend && npm test     # 94 tests
+cd backend && pytest -q     # 165 tests (needs MongoDB; uses its own test database)
+cd frontend && npm test     # 129 tests
 ```
 
 GitHub Actions runs the backend tests against a real MongoDB, the frontend lint, tests and build, and a Docker build of both images on every pull request. `main` requires all three checks to pass.
@@ -160,9 +161,13 @@ GitHub Actions runs the backend tests against a real MongoDB, the frontend lint,
 - The free API instance sleeps when idle, so the first request can be slow. A warm-up request fires when the site opens.
 - Rate-limit counters and WebSocket connections live in server memory, which assumes one instance. Scaling out would need Redis.
 - Login tokens last 60 minutes and are not revoked on password reset.
-- No typing indicators or read receipts in chat, and unread counts refresh on navigation rather than instantly.
+- Chat updates every few seconds on the free demo host because it blocks WebSockets.
 - Borrowing and lending items, push notifications and an iOS HEIC photo converter are not built.
 
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+## Deployment notes
+
+The live demo runs on free tiers: Vercel (frontend), SnapDeploy (API) and MongoDB Atlas. SnapDeploy's free plan blocks WebSockets, so the deployed API runs from the `deploy/snapdeploy-api` branch, which is `main` with the WebSocket code removed. The frontend is built with `VITE_CHAT_TRANSPORT=polling`, so chat checks for new messages every few seconds. On a host that allows WebSockets, `main` runs as is and chat is instant. The free API sleeps when idle, so the first load can take about a minute.
