@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import api from "../api/client";
@@ -16,30 +17,39 @@ afterEach(() => {
 
 const serverDown = () => window.dispatchEvent(new Event("api-unreachable"));
 
+function renderAt(path = "/browse?location=EOE") {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <ServerWakeBanner />
+    </MemoryRouter>
+  );
+}
+
 describe("ServerWakeBanner", () => {
   it("shows nothing while the server is answering", () => {
     api.get.mockResolvedValue({});
-    render(<ServerWakeBanner />);
+    renderAt();
 
     expect(screen.queryByText("The demo server is asleep")).not.toBeInTheDocument();
   });
 
-  it("explains the sleeping server and links to wake it", () => {
+  it("offers a way to wake the server that brings you back to this page", () => {
     api.get.mockResolvedValue({});
-    render(<ServerWakeBanner />);
+    renderAt();
 
     act(serverDown);
 
     expect(screen.getByText("The demo server is asleep")).toBeInTheDocument();
-    const wake = screen.getByRole("link", { name: "Wake the server" });
-    expect(wake).toHaveAttribute("href", "https://api.example.com/");
-    expect(wake).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "Wake the server" })).toHaveAttribute(
+      "href",
+      "/wake?return=%2Fbrowse%3Flocation%3DEOE"
+    );
   });
 
   it("tells you when the server is awake again", async () => {
     vi.useFakeTimers();
     api.get.mockResolvedValue({});
-    render(<ServerWakeBanner />);
+    renderAt();
 
     act(serverDown);
     await act(async () => {
@@ -53,10 +63,19 @@ describe("ServerWakeBanner", () => {
   it("can be hidden", async () => {
     api.get.mockResolvedValue({});
     const user = userEvent.setup();
-    render(<ServerWakeBanner />);
+    renderAt();
 
     act(serverDown);
     await user.click(screen.getByRole("button", { name: "Hide" }));
+
+    expect(screen.queryByText("The demo server is asleep")).not.toBeInTheDocument();
+  });
+
+  it("stays out of the way on the wake page", () => {
+    api.get.mockResolvedValue({});
+    renderAt("/wake?return=%2Fbrowse");
+
+    act(serverDown);
 
     expect(screen.queryByText("The demo server is asleep")).not.toBeInTheDocument();
   });
