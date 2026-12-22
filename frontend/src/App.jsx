@@ -11,6 +11,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import NotFound from "./pages/NotFound";
+import ServerWakeBanner from "./components/ServerWakeBanner";
 
 // Everything else downloads when it's first needed
 const AuthPage = lazy(() => import("./pages/AuthPage"));
@@ -33,6 +34,7 @@ const Conversation = lazy(() => import("./pages/Conversation"));
 function App() {
   return (
     <ErrorBoundary>
+      <ServerWakeBanner />
       <Suspense
         fallback={
           <div className="p-6 md:p-10">
