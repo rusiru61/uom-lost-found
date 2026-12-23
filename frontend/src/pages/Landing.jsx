@@ -29,7 +29,7 @@ function Landing() {
   return (
     <>
       <section className="flex flex-col items-center px-6 pb-14 pt-6 text-center md:px-10 md:pb-20 md:pt-12">
-        <h1 className="max-w-4xl text-5xl font-extrabold leading-[1.02] tracking-tight md:text-7xl">
+        <h1 className="max-w-4xl text-5xl font-extrabold leading-[1.12] tracking-tight md:text-7xl">
           Lost something on campus?{" "}
           <span className="text-brand-gradient">Get it back.</span>
         </h1>

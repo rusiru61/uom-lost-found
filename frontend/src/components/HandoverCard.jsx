@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { MessageCircle, PartyPopper, Phone } from "lucide-react";
+import { MessageCircle, Phone } from "lucide-react";
 
 import { getHandover } from "../api/claims";
 import { toWhatsAppNumber } from "../lib/format";
@@ -31,10 +31,7 @@ function HandoverCard({ itemId }) {
 
   return (
     <section className="rounded-card border border-brand-500/20 bg-brand-50 p-6 md:p-8">
-      <div className="flex items-center gap-3">
-        <PartyPopper className="text-brand-500" size={24} />
-        <h2 className="text-xl font-bold tracking-tight">Arrange the handover</h2>
-      </div>
+      <h2 className="text-xl font-bold tracking-tight">Arrange the handover</h2>
 
       <p className="mt-2 text-sm text-muted">
         {role === "claimant"

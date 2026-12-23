@@ -67,10 +67,10 @@ function ReportRow({ report, onChanged }) {
   return (
     <div className="rounded-2xl border border-line bg-white p-4">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white">
+        <span className="rounded-full border border-ink bg-ink px-2.5 py-1 font-semibold text-white">
           {kind.chip}
         </span>
-        <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-700">
+        <span className="rounded-full border border-amber-400 bg-white px-2.5 py-1 font-semibold text-amber-700">
           {reasonLabel(report.reason)}
         </span>
         <span className="text-muted">

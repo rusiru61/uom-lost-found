@@ -35,7 +35,7 @@ export function MyItemRow({ item }) {
       </span>
 
       {item.pending_claims > 0 && (
-        <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+        <span className="shrink-0 rounded-full border border-amber-400 bg-white px-3 py-1 text-xs font-semibold text-amber-700">
           {item.pending_claims} to review
         </span>
       )}
