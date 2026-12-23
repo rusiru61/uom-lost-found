@@ -25,12 +25,8 @@ describe("DemoLogins", () => {
     vi.stubEnv("VITE_DEMO_LOGINS", "true");
     renderWithProviders(<DemoLogins />);
 
-    expect(
-      screen.getByRole("button", { name: "Log in as Nimal (finder)" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Log in as Kasun (owner)" })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nimal (finder)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Kasun (owner)" })).toBeInTheDocument();
   });
 
   it("logs in with one click", async () => {
@@ -40,7 +36,7 @@ describe("DemoLogins", () => {
     const user = userEvent.setup();
     renderWithProviders(<DemoLogins />);
 
-    await user.click(screen.getByRole("button", { name: "Log in as Nimal (finder)" }));
+    await user.click(screen.getByRole("button", { name: "Nimal (finder)" }));
 
     expect(login).toHaveBeenCalledWith({
       email: "demo.finder@example.com",

@@ -44,16 +44,17 @@ function DemoLogins() {
         Try the app with a ready-made demo account.
       </p>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         {ACCOUNTS.map((account) => (
           <Button
             key={account.email}
             variant="secondary"
             size="sm"
+            className="w-full"
             disabled={busy !== null}
             onClick={() => enter(account)}
           >
-            {busy === account.email ? "Logging in..." : `Log in as ${account.label}`}
+            {busy === account.email ? "Logging in..." : account.label}
           </Button>
         ))}
       </div>

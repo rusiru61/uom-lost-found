@@ -38,7 +38,7 @@ function LatestItems() {
         </Link>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-6 [&>*:nth-child(3)]:hidden md:[&>*:nth-child(3)]:block">
         {items.map((item) => (
           <ItemCard key={item.id} item={item} />
         ))}

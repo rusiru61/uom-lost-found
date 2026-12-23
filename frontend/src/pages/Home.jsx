@@ -164,7 +164,7 @@ function Home() {
       {error ? (
         <ErrorState onRetry={() => setReloadKey((k) => k + 1)} />
       ) : loading ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <ItemCardSkeleton key={i} />
           ))}
@@ -189,7 +189,7 @@ function Home() {
           }
         />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-3">
           {data.items.map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}

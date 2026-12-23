@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import api, { looksLikeSleepingServer } from "../api/client";
+import WakeShell from "./WakeShell";
 
 const CHECK_TIMEOUT_MS = 8000;
 
@@ -64,12 +65,11 @@ function ServerGate({ children }) {
 
   if (!checked && !onWakePage) {
     return (
-      <div
-        role="status"
-        className="flex min-h-screen items-center justify-center bg-cream text-sm text-muted"
-      >
-        Checking the server...
-      </div>
+      <WakeShell>
+        <p role="status" className="text-muted">
+          Checking the server...
+        </p>
+      </WakeShell>
     );
   }
 

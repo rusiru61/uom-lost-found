@@ -12,13 +12,13 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import NotFound from "./pages/NotFound";
+import Wake from "./pages/Wake";
 
 // Everything else downloads when it's first needed
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Wake = lazy(() => import("./pages/Wake"));
 const ItemDetails = lazy(() => import("./pages/ItemDetails"));
 const CreateItem = lazy(() => import("./pages/CreateItem"));
 const EditItem = lazy(() => import("./pages/EditItem"));

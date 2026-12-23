@@ -6,6 +6,7 @@ import api, { API_BASE } from "../api/client";
 import Button from "../components/ui/Button";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { estimateProgress, safeReturnPath } from "../lib/wake";
+import WakeShell from "../components/WakeShell";
 
 const CHECK_TIMEOUT_MS = 8000;
 const POLL_MS = 3000;
@@ -13,17 +14,6 @@ const TICK_MS = 250;
 const SLOW_AFTER_MS = 25000;
 const GIVE_UP_AFTER_MS = 150000;
 const FINISH_PAUSE_MS = 800;
-
-function Shell({ children }) {
-  return (
-    <div className="min-h-screen bg-backdrop p-3 md:p-8">
-      <div className="mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-3xl flex-col items-center justify-center rounded-[2rem] bg-cream px-6 py-16 text-center md:min-h-[calc(100vh-4rem)] md:rounded-[2.5rem]">
-        <p className="mb-8 text-sm font-extrabold tracking-tight">UoM Lost&amp;Found</p>
-        <div className="w-full max-w-md">{children}</div>
-      </div>
-    </div>
-  );
-}
 
 function Wake() {
   useDocumentTitle("Wake the server");
@@ -111,15 +101,15 @@ function Wake() {
 
   if (phase === "checking") {
     return (
-      <Shell>
+      <WakeShell>
         <p className="text-muted">Checking the server...</p>
-      </Shell>
+      </WakeShell>
     );
   }
 
   if (phase === "idle") {
     return (
-      <Shell>
+      <WakeShell>
         <Moon className="mx-auto text-brand-500" size={40} />
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight">
           The demo server is asleep
@@ -132,13 +122,13 @@ function Wake() {
         <Button size="lg" className="mt-8" onClick={startWaking}>
           Wake the server
         </Button>
-      </Shell>
+      </WakeShell>
     );
   }
 
   if (phase === "failed") {
     return (
-      <Shell>
+      <WakeShell>
         <TriangleAlert className="mx-auto text-lost" size={40} />
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight">
           The server didn't start
@@ -150,7 +140,7 @@ function Wake() {
         <Button size="lg" className="mt-8" onClick={startWaking}>
           Try again
         </Button>
-      </Shell>
+      </WakeShell>
     );
   }
 
@@ -159,7 +149,7 @@ function Wake() {
   const slow = !done && elapsed >= SLOW_AFTER_MS;
 
   return (
-    <Shell>
+    <WakeShell>
       {/* The request that wakes the host. Invisible: you never see its page. */}
       {!done && (
         <iframe
@@ -226,7 +216,7 @@ function Wake() {
           </Button>
         </div>
       )}
-    </Shell>
+    </WakeShell>
   );
 }
 

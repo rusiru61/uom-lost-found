@@ -17,7 +17,7 @@ function AuthLayout({ children }) {
             transition={{ duration: 0.6 }}
             className="hidden lg:block"
           >
-            <h1 className="text-6xl font-extrabold leading-[1.02] tracking-tight">
+            <h1 className="text-6xl font-extrabold leading-[1.12] tracking-tight">
               Lost items deserve{" "}
               <span className="text-brand-gradient">a way home.</span>
             </h1>

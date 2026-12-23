@@ -186,7 +186,7 @@ function Marketplace() {
       {error ? (
         <ErrorState onRetry={() => setReloadKey((k) => k + 1)} />
       ) : loading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <ListingCardSkeleton key={i} />
           ))}
@@ -211,7 +211,7 @@ function Marketplace() {
           }
         />
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 lg:grid-cols-3">
           {data.items.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}

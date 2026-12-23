@@ -24,7 +24,7 @@ function Stat({ label, value, highlight = false }) {
   return (
     <div
       className={`rounded-card border p-5 ${
-        highlight ? "border-amber-200 bg-amber-50" : "border-line bg-white"
+        highlight ? "border-amber-400 bg-white" : "border-line bg-white"
       }`}
     >
       <p className="text-3xl font-extrabold tracking-tight">{value}</p>

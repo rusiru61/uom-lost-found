@@ -1,19 +1,19 @@
 import { Link } from "react-router-dom";
 import { MapPin, PackageSearch } from "lucide-react";
 
-import Badge from "./ui/Badge";
-import Skeleton from "./ui/Skeleton";
 import { useAuth } from "../context/AuthContext";
 import { optimizedImage } from "../lib/images";
+import Badge from "./ui/Badge";
+import Skeleton from "./ui/Skeleton";
 
 /** Loading placeholder with the same footprint as ItemCard. */
 export function ItemCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-white">
-      <Skeleton className="h-52 w-full rounded-none" />
-      <div className="space-y-3 p-5">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-6 w-3/4" />
+    <div className="overflow-hidden rounded-2xl border border-line bg-white sm:rounded-card">
+      <Skeleton className="h-32 w-full rounded-none sm:h-44 md:h-52" />
+      <div className="space-y-2 p-3 sm:space-y-3 sm:p-5">
+        <Skeleton className="h-5 w-16 sm:w-24" />
+        <Skeleton className="h-5 w-3/4 sm:h-6" />
         <Skeleton className="h-4 w-full" />
       </div>
     </div>
@@ -23,10 +23,11 @@ export function ItemCardSkeleton() {
 function ItemCard({ item }) {
   const { userId } = useAuth();
   const mine = !!userId && item.created_by === userId;
+
   return (
     <Link
       to={`/items/${item.id}`}
-      className="group block overflow-hidden rounded-card border border-line bg-white shadow-sm transition hover:shadow-soft"
+      className="group block overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-soft sm:rounded-card"
     >
       {item.image_url ? (
         <img
@@ -34,16 +35,16 @@ function ItemCard({ item }) {
           alt={item.title}
           loading="lazy"
           decoding="async"
-          className="h-52 w-full object-cover"
+          className="h-32 w-full object-cover sm:h-44 md:h-52"
         />
       ) : (
-        <div className="flex h-52 items-center justify-center bg-brand-50 text-brand-500">
-          <PackageSearch size={40} />
+        <div className="flex h-32 items-center justify-center bg-brand-50 text-brand-500 sm:h-44 md:h-52">
+          <PackageSearch size={32} />
         </div>
       )}
 
-      <div className="p-5">
-        <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="p-3 sm:p-5">
+        <div className="mb-2 flex flex-col items-start gap-1.5 sm:mb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <span className="flex items-center gap-2">
             <Badge status={item.status} />
             {mine && (
@@ -53,15 +54,17 @@ function ItemCard({ item }) {
             )}
           </span>
 
-          <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
+          <span className="flex min-w-0 max-w-full items-center gap-1 text-xs text-muted sm:text-sm">
             <MapPin size={14} className="shrink-0" />
             <span className="truncate">{item.location}</span>
           </span>
         </div>
 
-        <h3 className="text-lg font-bold tracking-tight">{item.title}</h3>
+        <h3 className="line-clamp-2 text-sm font-bold leading-snug tracking-tight sm:text-lg">
+          {item.title}
+        </h3>
 
-        <p className="mt-1 line-clamp-2 text-sm text-muted">
+        <p className="mt-1 line-clamp-2 text-xs text-muted sm:text-sm">
           {item.description}
         </p>
       </div>

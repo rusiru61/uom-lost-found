@@ -18,6 +18,12 @@
 
   --radius-card: 1.75rem;
   --shadow-soft: 0 10px 40px -12px rgb(124 58 237 / 0.25);
+
+  /* Titles were too tightly packed */
+  --tracking-tight: -0.01em;
+  --text-5xl--line-height: 1.12;
+  --text-6xl--line-height: 1.1;
+  --text-7xl--line-height: 1.1;
 }
 
 /* Brand gradient: purple -> pink -> orange */
@@ -57,6 +63,13 @@
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    word-spacing: 0.06em;
+    text-wrap: balance;
   }
 }
 
