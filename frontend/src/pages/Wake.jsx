@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Moon, TriangleAlert } from "lucide-react";
 
 import api, { API_BASE } from "../api/client";
@@ -30,9 +30,10 @@ function Wake() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const returnPath = safeReturnPath(params.get("return"));
+  const knownAsleep = useLocation().state?.asleep === true;
 
   // checking -> idle -> waking -> done, or waking -> failed
-  const [phase, setPhase] = useState("checking");
+  const [phase, setPhase] = useState(knownAsleep ? "idle" : "checking");
   const [elapsed, setElapsed] = useState(0);
   const [wakeId, setWakeId] = useState(0);
 
@@ -46,7 +47,8 @@ function Wake() {
         if (!cancelled) navigate(returnPath, { replace: true });
       })
       .catch(() => {
-        if (!cancelled) setPhase("idle");
+        // Don't undo a click that happened while this check was still running
+        if (!cancelled) setPhase((p) => (p === "checking" ? "idle" : p));
       });
 
     return () => {
