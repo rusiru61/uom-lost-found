@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import api from "../api/client";
 import ServerGate from "./ServerGate";
@@ -11,8 +12,20 @@ vi.mock("../api/client", () => ({
     !error.response || [502, 503, 504].includes(error.response.status),
 }));
 
+// Every place the app was actually shown, in order
+let seen = [];
+
+beforeEach(() => {
+  seen = [];
+});
+
 function Where() {
   const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    seen.push(pathname);
+  });
+
   return <p>{`at ${pathname}${search}`}</p>;
 }
 
@@ -44,6 +57,15 @@ describe("ServerGate", () => {
     expect(
       await screen.findByText("at /wake?return=%2Fmarketplace%3Fcategory%3DBooks")
     ).toBeInTheDocument();
+  });
+
+  it("never shows the page they asked for on the way to the wake page", async () => {
+    api.get.mockRejectedValue(new Error("Network Error"));
+    renderAt("/marketplace");
+
+    await screen.findByText(/^at \/wake/);
+
+    expect(seen).not.toContain("/marketplace");
   });
 
   it("doesn't check the server again on the wake page itself", async () => {

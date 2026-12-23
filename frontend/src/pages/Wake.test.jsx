@@ -111,4 +111,22 @@ describe("Wake page", () => {
 
     expect(await screen.findByText("Landing page")).toBeInTheDocument();
   });
+
+  it("goes straight to the sleeping screen when it already knows the server is asleep", () => {
+    api.get.mockReturnValue(new Promise(() => {})); // the check never finishes
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/wake", search: "?return=%2F", state: { asleep: true } },
+        ]}
+      >
+        <Routes>
+          <Route path="/wake" element={<Wake />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("button", { name: "Wake the server" })).toBeInTheDocument();
+    expect(screen.queryByText("Checking the server...")).not.toBeInTheDocument();
+  });
 });
