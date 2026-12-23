@@ -151,7 +151,7 @@ docker compose up --build
 
 ```bash
 cd backend && pytest -q     # 165 tests (needs MongoDB; uses its own test database)
-cd frontend && npm test     # 129 tests
+cd frontend && npm test     # 136 tests
 ```
 
 GitHub Actions runs the backend tests against a real MongoDB, the frontend lint, tests and build, and a Docker build of both images on every pull request. `main` requires all three checks to pass.
