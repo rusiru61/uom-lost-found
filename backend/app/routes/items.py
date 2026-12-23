@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, Query, UploadFile, Request, BackgroundTasks
+from datetime import date
 
 from app.utils.rate_limit import limiter, user_or_ip
 from app.schemas.item import (
@@ -30,6 +31,9 @@ async def create_item(
 async def get_items(
     location: Location | None = None,
     status: ItemStatus | None = None,
+    category: str | None = Query(default=None, min_length=1, max_length=50),
+    date_from: date | None = None,
+    date_to: date | None = None,
     sort: ItemSort = ItemSort.NEWEST,
     search: str | None = Query(default=None, min_length=1),
     page: int = Query(default=1, ge=1),
@@ -38,6 +42,9 @@ async def get_items(
     return await item_service.list_items(
         location=location,
         status=status,
+        category=category,
+        date_from=date_from,
+        date_to=date_to,
         sort=sort,
         search=search,
         page=page,

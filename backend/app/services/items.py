@@ -1,9 +1,9 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from fastapi import BackgroundTasks, UploadFile
 
 from app.db.database import db
-from app.exceptions import ForbiddenError, NotFoundError
+from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.item import ItemCreate, ItemSort, ItemStatus, ItemUpdate, Location
 from app.utils.cloudinary import upload_image
 from app.utils.item_mapper import map_item
@@ -38,6 +38,7 @@ async def create_item(data: ItemCreate, user_id: str) -> dict:
             "status": data.status.value,
             "image_url": None,
             "verification_question": data.verification_question,
+            "occurred_on": (data.occurred_on or datetime.now(UTC).date()).isoformat(),
             "created_by": user_id,
             "created_at": datetime.now(UTC),
         }
@@ -53,17 +54,35 @@ async def list_items(
     *,
     location: Location | None,
     status: ItemStatus | None,
+    category: str | None,
+    date_from: date | None,
+    date_to: date | None,
     sort: ItemSort,
     search: str | None,
     page: int,
     page_size: int,
 ):
+    if date_from and date_to and date_from > date_to:
+        raise BadRequestError("The start date must be before the end date.")
+
     query: dict = {}
 
     if location:
         query["location"] = location.value
     if status:
         query["status"] = status.value
+    if category:
+        query["category"] = category
+
+    # Dates are stored as YYYY-MM-DD text, which sorts and compares correctly
+    dates: dict = {}
+    if date_from:
+        dates["$gte"] = date_from.isoformat()
+    if date_to:
+        dates["$lte"] = date_to.isoformat()
+    if dates:
+        query["occurred_on"] = dates
+
     if search:
         query["$text"] = {"$search": search}
 
@@ -87,7 +106,6 @@ async def list_items(
         total=total,
     )
 
-
 async def get_item(item_id: str) -> dict:
     return map_item(await get_item_or_404(item_id))
 
@@ -95,18 +113,17 @@ async def get_item(item_id: str) -> dict:
 async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
     item = await get_owned_item(item_id, user_id)
 
-    await db.items.update_one(
-        {"_id": item["_id"]},
-        {
-            "$set": {
-                "title": data.title,
-                "description": data.description,
-                "category": data.category,
-                "location": data.location.value,
-                "status": data.status.value,
-            }
-        },
-    )
+    changes = {
+        "title": data.title,
+        "description": data.description,
+        "category": data.category,
+        "location": data.location.value,
+        "status": data.status.value,
+    }
+    if data.occurred_on:
+        changes["occurred_on"] = data.occurred_on.isoformat()
+
+    await db.items.update_one({"_id": item["_id"]}, {"$set": changes})
 
     return {"message": "Item updated successfully"}
 

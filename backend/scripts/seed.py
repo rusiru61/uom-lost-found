@@ -265,6 +265,7 @@ async def seed_items(users: dict, images_dir: Path | None) -> dict[str, str]:
             "image_url": upload_photo(images_dir, item.get("image")),
             "created_by": users[item["by"]],
             "created_at": ago(item["hours"]),
+            "occurred_on": ago(item["hours"]).date().isoformat(),
         }
         if item.get("question"):
             doc["verification_question"] = item["question"]
