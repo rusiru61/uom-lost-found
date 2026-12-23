@@ -13,6 +13,7 @@ import Home from "./pages/Home";
 import Landing from "./pages/Landing";
 import NotFound from "./pages/NotFound";
 import Wake from "./pages/Wake";
+import ScrollToTop from "./components/ScrollToTop";
 
 // Everything else downloads when it's first needed
 const AuthPage = lazy(() => import("./pages/AuthPage"));
@@ -35,6 +36,7 @@ const Conversation = lazy(() => import("./pages/Conversation"));
 function App() {
   return (
     <ErrorBoundary>
+      <ScrollToTop />
       <ServerGate>
         <Suspense
           fallback={

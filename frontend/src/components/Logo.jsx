@@ -7,8 +7,8 @@ function Logo() {
       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white">
         <Search size={18} strokeWidth={2.5} />
       </span>
-      <span className="text-lg font-extrabold tracking-tight">
-        UoM Lost&amp;Found
+      <span className="text-base font-bold tracking-normal max-[359px]:sr-only sm:text-lg">
+        UoM Lost &amp; Found
       </span>
     </Link>
   );
