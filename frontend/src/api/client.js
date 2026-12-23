@@ -35,7 +35,10 @@ export function looksLikeSleepingServer(error) {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (looksLikeSleepingServer(error)) {
+    const method = (error.config?.method ?? "get").toLowerCase();
+
+    // Only reading requests send people to the wake page; a failed save shows its normal error
+    if (method === "get" && looksLikeSleepingServer(error)) {
       window.dispatchEvent(new Event("api-unreachable"));
     }
     return Promise.reject(error);
