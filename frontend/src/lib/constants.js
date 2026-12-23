@@ -47,3 +47,10 @@ export const LISTING_SORTS = [
   { value: "price_low", label: "Price: low to high" },
   { value: "price_high", label: "Price: high to low" },
 ];
+
+export const WHEN_OPTIONS = [
+  { value: "", label: "Any time" },
+  { value: "0", label: "Today" },
+  { value: "7", label: "Last 7 days" },
+  { value: "30", label: "Last 30 days" },
+];

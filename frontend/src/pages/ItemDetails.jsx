@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  CalendarCheck,
   CalendarDays,
   MapPin,
   PackageSearch,
@@ -24,17 +25,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { optimizedImage } from "../lib/images";
 import { reportItem } from "../api/reports";
 import ReportButton from "../components/ReportButton";
-
-function formatDate(value) {
-  if (!value) return null;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+import { formatDate } from "../lib/format";
 
 function DetailRow({ icon: Icon, children }) {
   return (
@@ -156,6 +147,18 @@ function ItemDetails() {
           <ul className="mt-5 space-y-3">
             <DetailRow icon={MapPin}>{item.location}</DetailRow>
             {item.category && <DetailRow icon={Tag}>{item.category}</DetailRow>}
+            
+            {item.occurred_on && (
+              <DetailRow icon={CalendarCheck}>
+                {item.status === "found"
+                  ? "Found on"
+                  : item.status === "lost"
+                  ? "Lost on"
+                  : "Date"}{" "}
+                {formatDate(item.occurred_on)}
+              </DetailRow>
+            )}
+
             {posted && <DetailRow icon={CalendarDays}>Posted {posted}</DetailRow>}
           </ul>
 

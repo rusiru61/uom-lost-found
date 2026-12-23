@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { todayISO } from "../lib/dates";
 
 import { createItem, uploadItemImage } from "../api/items";
 import ImagePicker from "../components/ImagePicker";
@@ -22,6 +23,7 @@ function CreateItem() {
     category: CATEGORIES[0],
     location: LOCATIONS[0],
     status: "lost",
+    occurred_on: todayISO(),
     verification_question: "",
   });
   const [image, setImage] = useState(null);
@@ -37,6 +39,8 @@ function CreateItem() {
     if (form.status === "found" && q && q.length < 5) {
       next.verification_question = "Make the question a bit longer.";
     }
+
+    if (!form.occurred_on) next.occurred_on = "Pick a date.";
 
     setErrors(next);
     return Object.keys(next).length === 0;

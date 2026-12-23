@@ -1,3 +1,4 @@
+from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from typing import Annotated
 
@@ -15,6 +16,11 @@ Title = _text(100)
 Description = _text(2000)
 Category = _text(50)
 
+def _not_in_the_future(value: date | None) -> date | None:
+    # One day of slack: Sri Lanka is ahead of UTC, so a local "today" can be tomorrow here
+    if value and value > datetime.now(UTC).date() + timedelta(days=1):
+        raise ValueError("The date can't be in the future")
+    return value
 
 class ItemStatus(str, Enum):
     LOST = "lost"
@@ -42,6 +48,8 @@ class ItemCreate(BaseModel):
     category: Category
     location: Location
     status: ItemStatus = ItemStatus.LOST
+    # The day it was lost or found; defaults to today
+    occurred_on: date | None = None
     # Public question that claimants must answer; the finder judges the answer
     verification_question: str | None = Field(default=None, max_length=200)
 
@@ -57,6 +65,11 @@ class ItemCreate(BaseModel):
             raise ValueError("Verification question is too short")
         return value
 
+    @field_validator("occurred_on")
+    @classmethod
+    def check_date(cls, value):
+        return _not_in_the_future(value)
+
 
 class ItemUpdate(BaseModel):
     title: Title
@@ -64,6 +77,13 @@ class ItemUpdate(BaseModel):
     category: Category
     location: Location
     status: ItemStatus
+    # Leaving it out keeps the existing date
+    occurred_on: date | None = None
+
+    @field_validator("occurred_on")
+    @classmethod
+    def check_date(cls, value):
+        return _not_in_the_future(value)
 
 
 class ItemResponse(BaseModel):
@@ -74,6 +94,7 @@ class ItemResponse(BaseModel):
     location: Location
     status: ItemStatus
     image_url: str | None = None
+    occurred_on: str | None = None
     verification_question: str | None = None
     created_by: str
     created_at: str

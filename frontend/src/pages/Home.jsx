@@ -7,11 +7,19 @@ import ItemCard, { ItemCardSkeleton } from "../components/ItemCard";
 import Button from "../components/ui/Button";
 import EmptyState, { ErrorState } from "../components/ui/EmptyState";
 import { Input, Select } from "../components/ui/Field";
-import { LOCATIONS, STATUSES } from "../lib/constants";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { CATEGORIES, LOCATIONS, STATUSES, WHEN_OPTIONS } from "../lib/constants";
+import { daysAgoISO } from "../lib/dates";
 
 const PAGE_SIZE = 9;
-const EMPTY = { search: "", location: "", status: "", sort: "newest" };
+const EMPTY = {
+  search: "",
+  location: "",
+  category: "",
+  status: "",
+  when: "",
+  sort: "newest",
+};
 
 function Home() {
   useDocumentTitle("Browse items");
@@ -37,7 +45,9 @@ function Home() {
       const params = { page, page_size: PAGE_SIZE, sort: applied.sort };
       if (applied.search.trim()) params.search = applied.search.trim();
       if (applied.location) params.location = applied.location;
+      if (applied.category) params.category = applied.category;
       if (applied.status) params.status = applied.status;
+      if (applied.when !== "") params.date_from = daysAgoISO(Number(applied.when));
 
       try {
         const result = await getItems(params);
@@ -56,7 +66,12 @@ function Home() {
   }, [applied, page, reloadKey]);
 
   const hasFilters =
-    applied.search || applied.location || applied.status || applied.sort !== "newest";
+    applied.search ||
+    applied.location ||
+    applied.category ||
+    applied.status ||
+    applied.when !== "" ||
+    applied.sort !== "newest";
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -98,21 +113,21 @@ function Home() {
         onSubmit={handleSubmit}
         className="mb-8 rounded-card border border-line bg-white p-4 md:p-5"
       >
-        <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
-          <div className="relative">
-            <Search
-              size={18}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-            />
-            <Input
-              aria-label="Search items"
-              className="pl-11"
-              placeholder="Search by name or description"
-              value={draft.search}
-              onChange={(e) => setDraft({ ...draft, search: e.target.value })}
-            />
-          </div>
+        <div className="relative">
+          <Search
+            size={18}
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+          />
+          <Input
+            aria-label="Search items"
+            className="pl-11"
+            placeholder="Search by name or description"
+            value={draft.search}
+            onChange={(e) => setDraft({ ...draft, search: e.target.value })}
+          />
+        </div>
 
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
           <Select
             aria-label="Location"
             value={draft.location}
@@ -127,6 +142,19 @@ function Home() {
           </Select>
 
           <Select
+            aria-label="Category"
+            value={draft.category}
+            onChange={(e) => updateSelect("category", e.target.value)}
+          >
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+
+          <Select
             aria-label="Status"
             value={draft.status}
             onChange={(e) => updateSelect("status", e.target.value)}
@@ -135,6 +163,18 @@ function Home() {
             {STATUSES.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            aria-label="When"
+            value={draft.when}
+            onChange={(e) => updateSelect("when", e.target.value)}
+          >
+            {WHEN_OPTIONS.map((w) => (
+              <option key={w.value} value={w.value}>
+                {w.label}
               </option>
             ))}
           </Select>

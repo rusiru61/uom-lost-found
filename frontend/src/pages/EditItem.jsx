@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Lock, PackageSearch } from "lucide-react";
+import { todayISO } from "../lib/dates";
 
 import { getItem, updateItem, uploadItemImage } from "../api/items";
 import ImagePicker from "../components/ImagePicker";
@@ -43,6 +44,7 @@ function EditItem() {
           category: data.category,
           location: data.location,
           status: data.status,
+          occurred_on: data.occurred_on ?? data.created_at?.slice(0, 10) ?? todayISO(),
         });
       })
       .catch((err) => {
@@ -105,6 +107,7 @@ function EditItem() {
     const next = {};
     if (!form.title.trim()) next.title = "Add a short title.";
     if (!form.description.trim()) next.description = "Describe the item.";
+    if (!form.occurred_on) next.occurred_on = "Pick a date.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }

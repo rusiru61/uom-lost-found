@@ -1,5 +1,6 @@
 import { CATEGORIES, LOCATIONS } from "../lib/constants";
 import { Field, Input, Select, Textarea } from "./ui/Field";
+import { todayISO } from "../lib/dates";
 
 const TYPES = [
   { value: "lost", label: "I lost something" },
@@ -81,6 +82,26 @@ function ItemFields({ form, setForm, errors = {}, showStatus = true }) {
           </Select>
         </Field>
       </div>
+
+      <Field
+        label={
+          form.status === "found"
+            ? "Date found"
+            : form.status === "lost"
+            ? "Date lost"
+            : "Date"
+        }
+        htmlFor="occurred_on"
+        error={errors.occurred_on}
+      >
+        <Input
+          id="occurred_on"
+          type="date"
+          max={todayISO()}
+          value={form.occurred_on}
+          onChange={set("occurred_on")}
+        />
+      </Field>
     </>
   );
 }
