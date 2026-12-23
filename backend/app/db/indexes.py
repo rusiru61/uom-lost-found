@@ -166,3 +166,8 @@ async def create_indexes():
     await db.messages.create_index(
         [("conversation_id", 1), ("_id", -1)], name="conversation_history_index"
     )
+
+    await db.items.create_index(
+        [("category", 1), ("created_at", -1)], name="item_category_index"
+    )
+    await db.items.create_index([("occurred_on", -1)], name="item_date_index")

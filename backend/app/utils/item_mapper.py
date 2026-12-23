@@ -11,6 +11,7 @@ def map_item(item: dict) -> ItemResponse:
         status=item["status"],
         image_url=item.get("image_url"),
         verification_question=item.get("verification_question"),
+        occurred_on=item.get("occurred_on"),
         created_by=item["created_by"],
         created_at=item["created_at"].isoformat()
     )
