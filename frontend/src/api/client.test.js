@@ -55,4 +55,19 @@ describe("api client", () => {
     expect(heard).not.toHaveBeenCalled();
     window.removeEventListener("api-unreachable", heard);
   });
+
+  it("stays quiet when a save request fails, so forms aren't interrupted", async () => {
+    const heard = vi.fn();
+    window.addEventListener("api-unreachable", heard);
+    const failure = Object.assign(new Error("Network Error"), {
+      config: { method: "post" },
+    });
+
+    await expect(
+      api.post("/items", {}, { adapter: () => Promise.reject(failure) })
+    ).rejects.toThrow();
+
+    expect(heard).not.toHaveBeenCalled();
+    window.removeEventListener("api-unreachable", heard);
+  });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { safeReturnPath, wakeUrl } from "./wake";
+import { estimateProgress, safeReturnPath } from "./wake";
 
 describe("safeReturnPath", () => {
   it.each(["/browse", "/items/abc?tab=1", "/marketplace"])("keeps %s", (path) => {
@@ -16,17 +16,30 @@ describe("safeReturnPath", () => {
     "/\\evil.example",
     "/wake",
     "/wake?return=%2Fbrowse",
-  ])("falls back to the browse page for %j", (value) => {
-    expect(safeReturnPath(value)).toBe("/browse");
+  ])("falls back to the home page for %j", (value) => {
+    expect(safeReturnPath(value)).toBe("/");
   });
 });
 
-describe("wakeUrl", () => {
-  it("asks the API to send the visitor back to the same page", () => {
-    expect(
-      wakeUrl("https://api.example.com", "https://site.pages.dev", "/browse?location=EOE")
-    ).toBe(
-      "https://api.example.com/wake?return=https%3A%2F%2Fsite.pages.dev%2Fbrowse%3Flocation%3DEOE"
-    );
+describe("estimateProgress", () => {
+  it("starts at zero", () => {
+    expect(estimateProgress(0)).toBe(0);
+    expect(estimateProgress(-500)).toBe(0);
+  });
+
+  it("keeps climbing while time passes", () => {
+    expect(estimateProgress(10000)).toBeLessThan(estimateProgress(30000));
+    expect(estimateProgress(30000)).toBeLessThan(estimateProgress(60000));
+  });
+
+  it("never claims to be finished", () => {
+    expect(estimateProgress(10 * 60 * 1000)).toBeLessThan(90);
+  });
+
+  it("is well on its way after about a minute", () => {
+    const afterAMinute = estimateProgress(60000);
+
+    expect(afterAMinute).toBeGreaterThan(70);
+    expect(afterAMinute).toBeLessThan(85);
   });
 });
