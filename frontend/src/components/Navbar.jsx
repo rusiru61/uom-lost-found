@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import {
   ClipboardList,
   Home,
@@ -6,44 +6,31 @@ import {
   MessageCircle,
   PlusCircle,
   Search,
-  Shield,
   Store,
   User,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
-import { useIsAdmin } from "../hooks/useIsAdmin";
 import { useUnreadMessages } from "../hooks/useUnreadMessages";
+import AccountMenu from "./AccountMenu";
 import Logo from "./Logo";
-import Button from "./ui/Button";
-import { useToast } from "./ui/Toast";
 
 const links = [
   { to: "/", label: "Home", icon: Home, end: true, hideOnPhone: true },
   { to: "/browse", label: "Browse", icon: Search },
   { to: "/marketplace", label: "Market", icon: Store },
   { to: "/create-item", label: "Post", icon: PlusCircle, authOnly: true },
-  { to: "/my-activity", label: "Activity", icon: ClipboardList, authOnly: true },
-  { to: "/profile", label: "Profile", icon: User, authOnly: true },
-  { to: "/admin", label: "Admin", icon: Shield, adminOnly: true, hideOnPhone: true },
+  { to: "/my-activity", label: "Activity", icon: ClipboardList, authOnly: true, inMenu: true },
+  { to: "/profile", label: "Profile", icon: User, authOnly: true, inMenu: true },
 ];
 
 function Navbar() {
-  const navigate = useNavigate();
-  const toast = useToast();
-  const { isAuthenticated, logout } = useAuth();
-  const { isAdmin } = useIsAdmin();
+  const { isAuthenticated } = useAuth();
   const unread = useUnreadMessages();
 
-  const visible = links.filter(
-    (l) => (!l.authOnly || isAuthenticated) && (!l.adminOnly || isAdmin)
-  );
-
-  function handleLogout() {
-    logout();
-    navigate("/");
-    toast.success("Logged out");
-  }
+  const visible = links.filter((l) => !l.authOnly || isAuthenticated);
+  const desktopLinks = visible.filter((l) => !l.inMenu);
+  const phoneTabs = visible.filter((l) => !l.hideOnPhone);
 
   const desktopLink = ({ isActive }) =>
     `rounded-full px-4 py-2 text-sm font-semibold transition ${
@@ -62,13 +49,13 @@ function Navbar() {
 
   return (
     <>
-      {/* Top bar: logo on every screen, links from md up */}
+      {/* Top bar. The extra side padding on wide screens leaves room for the menu to open sideways. */}
       <header className="sticky top-0 z-50 px-4 pt-4">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-line bg-white/90 px-4 py-2 shadow-soft backdrop-blur md:px-5">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-line bg-white/90 px-4 py-2 shadow-soft backdrop-blur md:px-5 lg:px-28 xl:px-16">
           <Logo />
 
           <div className="hidden items-center gap-1 md:flex">
-            {visible.map((l) => (
+            {desktopLinks.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.end} className={desktopLink}>
                 {l.label}
               </NavLink>
@@ -89,22 +76,7 @@ function Navbar() {
               </NavLink>
             )}
 
-            <div className="hidden items-center gap-2 md:flex">
-              {isAuthenticated ? (
-                <Button variant="secondary" size="sm" onClick={handleLogout}>
-                  Log out
-                </Button>
-              ) : (
-                <>
-                  <Button to="/login" variant="ghost" size="sm">
-                    Log in
-                  </Button>
-                  <Button to="/register" size="sm">
-                    Register
-                  </Button>
-                </>
-              )}
-            </div>
+            <AccountMenu />
           </div>
         </nav>
       </header>
@@ -112,14 +84,12 @@ function Navbar() {
       {/* Bottom tab bar: phones only */}
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-md">
-          {visible
-            .filter((l) => !l.hideOnPhone)
-            .map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className={tabLink}>
-                <Icon size={22} />
-                {label}
-              </NavLink>
-            ))}
+          {phoneTabs.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={tabLink}>
+              <Icon size={22} />
+              {label}
+            </NavLink>
+          ))}
 
           {!isAuthenticated && (
             <NavLink to="/login" className={tabLink}>
