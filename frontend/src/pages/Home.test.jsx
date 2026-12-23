@@ -90,4 +90,41 @@ describe("Browse page", () => {
       )
     );
   });
+
+  it("filters by category as soon as you pick one", async () => {
+    getItems.mockResolvedValue(page([]));
+    const user = userEvent.setup();
+    renderWithProviders(<Home />);
+    await screen.findByText("No items found");
+
+    await user.selectOptions(screen.getByLabelText("Category"), "Calculator");
+
+    await waitFor(() =>
+      expect(getItems).toHaveBeenLastCalledWith(
+        expect.objectContaining({ category: "Calculator" })
+      )
+    );
+  });
+
+  it("filters by how recently something was lost or found", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 0, 15, 12, 0));
+
+    try {
+      getItems.mockResolvedValue(page([]));
+      const user = userEvent.setup();
+      renderWithProviders(<Home />);
+      await screen.findByText("No items found");
+
+      await user.selectOptions(screen.getByLabelText("When"), "7");
+
+      await waitFor(() =>
+        expect(getItems).toHaveBeenLastCalledWith(
+          expect.objectContaining({ date_from: "2026-01-08" })
+        )
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

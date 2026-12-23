@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatPrice,
   toWhatsAppNumber,
+  formatDate,
 } from "./format";
 
 describe("toWhatsAppNumber", () => {
@@ -46,5 +47,12 @@ describe("conditionLabel", () => {
   it("turns the stored value into a readable label", () => {
     expect(conditionLabel("like_new")).toBe("Like new");
     expect(conditionLabel("mystery")).toBe("mystery");
+  });
+});
+
+describe("formatDate", () => {
+  it("shows a plain date on the same day in every time zone", () => {
+    expect(formatDate("2026-01-05")).toBe("5 Jan 2026");
+    expect(formatDate("")).toBe("");
   });
 });
