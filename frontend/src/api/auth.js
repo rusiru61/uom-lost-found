@@ -48,3 +48,15 @@ export async function checkResetToken(token) {
   const response = await api.post("/auth/check-reset-token", { token });
   return response.data;
 }
+
+export async function logoutSession(refreshToken) {
+  if (!refreshToken) return null;
+
+  const response = await api.post("/auth/logout", { refresh_token: refreshToken });
+  return response.data;
+}
+
+export async function logoutEverywhere() {
+  const response = await api.post("/auth/logout-all");
+  return response.data;
+}

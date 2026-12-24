@@ -40,7 +40,7 @@ function LoginForm({ active, onSwitch }) {
         email: form.email.trim(),
         password: form.password,
       });
-      login(data.access_token);
+      login(data.access_token, data.refresh_token);
       toast.success("Welcome back");
       navigate(location.state?.from?.pathname || "/browse", { replace: true });
     } catch (err) {

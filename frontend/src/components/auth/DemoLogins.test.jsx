@@ -32,7 +32,7 @@ describe("DemoLogins", () => {
   it("logs in with one click", async () => {
     vi.stubEnv("VITE_DEMO_LOGINS", "true");
     const token = makeToken("demo-finder");
-    login.mockResolvedValue({ access_token: token });
+    login.mockResolvedValue({ access_token: token, refresh_token: "refresh-abc" });
     const user = userEvent.setup();
     renderWithProviders(<DemoLogins />);
 
@@ -43,5 +43,6 @@ describe("DemoLogins", () => {
       password: "DemoPass123",
     });
     expect(localStorage.getItem("access_token")).toBe(token);
+    expect(localStorage.getItem("refresh_token")).toBe("refresh-abc");
   });
 });

@@ -28,7 +28,7 @@ function DemoLogins() {
     setBusy(account.email);
     try {
       const data = await loginRequest({ email: account.email, password: PASSWORD });
-      login(data.access_token);
+      login(data.access_token, data.refresh_token);
       toast.success(`Welcome, ${account.name}`);
       navigate(location.state?.from?.pathname || "/browse", { replace: true });
     } catch (err) {

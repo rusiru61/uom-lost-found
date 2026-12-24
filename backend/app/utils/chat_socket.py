@@ -5,7 +5,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from app.config import CORS_ORIGINS
 from app.exceptions import AppError
-from app.utils.auth import user_id_from_token
+from app.utils.auth import authenticate
 from app.utils.chat_manager import chat_manager
 
 AUTH_TIMEOUT_SECONDS = 5
@@ -30,7 +30,7 @@ async def _authenticate(
     if not isinstance(first, dict) or first.get("type") != "auth":
         return None
 
-    user_id = user_id_from_token(str(first.get("token", "")))
+    user_id = await authenticate(str(first.get("token", "")))
     if not user_id:
         return None
 

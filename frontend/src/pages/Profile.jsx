@@ -11,6 +11,7 @@ import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/errors";
 import { validatePhone } from "../lib/validation";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { logoutEverywhere } from "../api/auth";
 
 function Profile() {
   useDocumentTitle("Profile");
@@ -101,6 +102,19 @@ function Profile() {
     );
   }
 
+  async function handleLogoutAll() {
+    try {
+      await logoutEverywhere();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't log you out everywhere. Try again."));
+      return;
+    }
+
+    logout();
+    navigate("/");
+    toast.success("Logged out of all devices");
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
@@ -189,9 +203,12 @@ function Profile() {
         </div>
       )}
 
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button variant="secondary" onClick={handleLogout}>
           Log out
+        </Button>
+        <Button variant="ghost" onClick={handleLogoutAll}>
+          Log out of all devices
         </Button>
       </div>
     </div>
