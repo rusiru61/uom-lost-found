@@ -11,6 +11,7 @@ from app.config import (
     CLOUDINARY_CLOUD_NAME,
 )
 from app.exceptions import BadRequestError, UpstreamError
+from app.utils.images import heif_to_jpeg, is_heif
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +26,12 @@ cloudinary.config(
 
 
 def _is_supported_image(data: bytes) -> bool:
-    """Check the file's own header bytes: JPEG, PNG or WebP."""
+    """Check the file's own header bytes: JPEG, PNG, WebP or HEIC."""
     return (
         data.startswith(b"\xff\xd8\xff")
         or data.startswith(b"\x89PNG\r\n\x1a\n")
         or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+        or is_heif(data)
     )
 
 
@@ -41,7 +43,13 @@ async def upload_image(file: UploadFile) -> str:
         raise BadRequestError("Image must be smaller than 5 MB.")
 
     if not _is_supported_image(data):
-        raise BadRequestError("Use a JPEG, PNG or WebP image.")
+        raise BadRequestError("Use a JPEG, PNG, WebP or HEIC photo.")
+
+    if is_heif(data):
+        try:
+            data = await run_in_threadpool(heif_to_jpeg, data)
+        except ValueError:
+            raise BadRequestError("Couldn't read that photo. Try a JPEG or PNG instead.")
 
     try:
         result = await run_in_threadpool(

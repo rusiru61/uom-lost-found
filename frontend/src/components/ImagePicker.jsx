@@ -1,33 +1,37 @@
 import { useEffect, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, ImageUp } from "lucide-react";
 
+import { isHeic } from "../lib/images";
 import Button from "./ui/Button";
 import { Field } from "./ui/Field";
 
+const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 
 /**
  * onChange receives the chosen File, or null when the choice is undone.
- * currentUrl shows an existing photo (edit page).
+ * currentUrl shows an existing photo (edit pages).
  */
 function ImagePicker({ onChange, currentUrl = null, maxMb = 5 }) {
-  const [preview, setPreview] = useState(null);
+  const [picked, setPicked] = useState(null); // { url, name }, url is null for HEIC
   const [error, setError] = useState("");
 
-  // Free the preview URL when it changes or the page closes
+  // Free the preview address when it changes or the page closes
   useEffect(() => {
     return () => {
-      if (preview) URL.revokeObjectURL(preview);
+      if (picked?.url) URL.revokeObjectURL(picked.url);
     };
-  }, [preview]);
+  }, [picked]);
 
   function handleChange(e) {
     const file = e.target.files[0];
     e.target.value = ""; // lets the same file be picked again later
     if (!file) return;
 
-    if (!ALLOWED.includes(file.type)) {
-      setError("Use a JPEG, PNG or WebP image.");
+    const heic = isHeic(file);
+
+    if (!heic && !ALLOWED.includes(file.type)) {
+      setError("Use a JPEG, PNG, WebP or HEIC photo.");
       return;
     }
     if (file.size > maxMb * 1024 * 1024) {
@@ -36,34 +40,45 @@ function ImagePicker({ onChange, currentUrl = null, maxMb = 5 }) {
     }
 
     setError("");
-    setPreview(URL.createObjectURL(file));
+    setPicked({ url: heic ? null : URL.createObjectURL(file), name: file.name });
     onChange(file);
   }
 
   function undo() {
-    setPreview(null);
+    setPicked(null);
     onChange(null);
   }
 
-  const shown = preview || currentUrl;
+  const shown = picked ? picked.url : currentUrl;
 
   return (
     <Field label="Photo (optional)" htmlFor="item-image" error={error}>
       <input
         id="item-image"
         type="file"
-        accept={ALLOWED.join(",")}
+        accept={ACCEPT}
         onChange={handleChange}
         className="peer sr-only"
       />
 
-      {shown ? (
+      {picked || currentUrl ? (
         <div className="relative">
-          <img
-            src={shown}
-            alt="Item photo"
-            className="h-56 w-full rounded-2xl border border-line object-cover"
-          />
+          {shown ? (
+            <img
+              src={shown}
+              alt="Item photo"
+              className="h-56 w-full rounded-2xl border border-line object-cover"
+            />
+          ) : (
+            <div className="flex h-56 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-brand-50 px-4 text-center">
+              <ImageUp className="text-brand-500" size={32} />
+              <p className="max-w-full truncate text-sm font-semibold">{picked.name}</p>
+              <p className="text-xs text-muted">
+                HEIC photo selected. It will be converted when you post.
+              </p>
+            </div>
+          )}
+
           <div className="absolute right-3 top-3 flex gap-2">
             <label
               htmlFor="item-image"
@@ -71,7 +86,7 @@ function ImagePicker({ onChange, currentUrl = null, maxMb = 5 }) {
             >
               Replace
             </label>
-            {preview && (
+            {picked && (
               <Button variant="secondary" size="sm" onClick={undo}>
                 {currentUrl ? "Undo" : "Remove"}
               </Button>

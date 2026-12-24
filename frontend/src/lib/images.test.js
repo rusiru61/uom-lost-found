@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { optimizedImage } from "./images";
+import { isHeic, optimizedImage } from "./images";
 
 const original =
   "https://res.cloudinary.com/demo/image/upload/v1/uom-lost-found/abc.jpg";
@@ -25,5 +25,21 @@ describe("optimizedImage", () => {
   it("passes through a missing image", () => {
     expect(optimizedImage(null)).toBeNull();
     expect(optimizedImage("")).toBe("");
+  });
+});
+
+describe("isHeic", () => {
+  it("recognises iPhone photos by their type", () => {
+    expect(isHeic({ type: "image/heic", name: "a" })).toBe(true);
+    expect(isHeic({ type: "image/heif", name: "a" })).toBe(true);
+  });
+
+  it("recognises them by file name when the system reports no type", () => {
+    expect(isHeic({ type: "", name: "IMG_0001.HEIC" })).toBe(true);
+    expect(isHeic({ type: "", name: "photo.heif" })).toBe(true);
+  });
+
+  it("ignores other photos", () => {
+    expect(isHeic({ type: "image/jpeg", name: "photo.jpg" })).toBe(false);
   });
 });
