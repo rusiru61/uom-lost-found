@@ -119,3 +119,24 @@ def chat_message_email(name: str, item_title: str, link: str) -> tuple[str, str,
         f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
     )
     return subject, html, text
+
+
+def saved_search_match_email(
+    name: str, item_title: str, search_label: str, link: str
+) -> tuple[str, str, str]:
+    title = _one_line(item_title)
+    subject = f"New match for your saved search: {title}"
+    text = (
+        f"Hi {name},\n\n"
+        f'A new item matches your saved search ({search_label}): "{title}".\n'
+        f"{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>A new item matches your saved search (<em>{escape(search_label)}</em>): "
+        f"<strong>{escape(title)}</strong>.</p>"
+        f'<p><a href="{link}">View the item</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text
