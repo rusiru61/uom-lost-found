@@ -45,7 +45,7 @@ def test_upload_rejects_non_image(client):
     response = upload(client, headers, item_id, "notes.txt", b"just text", "text/plain")
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Use a JPEG, PNG or WebP image."
+    assert response.json()["detail"] == "Use a JPEG, PNG, WebP or HEIC photo."
 
 
 def test_upload_rejects_fake_jpeg(client):
