@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search, SearchX } from "lucide-react";
+import { Bell, Search, SearchX } from "lucide-react";
 
 import { getItems } from "../api/items";
 import ItemCard, { ItemCardSkeleton } from "../components/ItemCard";
@@ -10,6 +10,10 @@ import { Input, Select } from "../components/ui/Field";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { CATEGORIES, LOCATIONS, STATUSES, WHEN_OPTIONS } from "../lib/constants";
 import { daysAgoISO } from "../lib/dates";
+import { saveSearch } from "../api/alerts";
+import { useToast } from "../components/ui/Toast";
+import { useAuth } from "../context/AuthContext";
+import { getErrorMessage } from "../lib/errors";
 
 const PAGE_SIZE = 9;
 const EMPTY = {
@@ -23,6 +27,9 @@ const EMPTY = {
 
 function Home() {
   useDocumentTitle("Browse items");
+  const { isAuthenticated } = useAuth();
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
   const [searchParams] = useSearchParams();
   const initialLocation = searchParams.get("location") || "";
 
@@ -72,6 +79,30 @@ function Home() {
     applied.status ||
     applied.when !== "" ||
     applied.sort !== "newest";
+
+  // What an alert would watch for: the search word and the filters, not the sorting or dates
+  const criteria = {
+    query: applied.search.trim() || null,
+    category: applied.category || null,
+    location: applied.location || null,
+    status: applied.status || null,
+  };
+  const canSave =
+    isAuthenticated &&
+    applied.status !== "resolved" &&
+    Object.values(criteria).some(Boolean);
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await saveSearch(criteria);
+      toast.success("Search saved. We'll alert you about new matches.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't save this search. Try again."));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -192,13 +223,19 @@ function Home() {
           </Select>
         </div>
 
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Button type="submit" size="sm">
             Search
           </Button>
           {hasFilters && (
             <Button variant="ghost" size="sm" onClick={handleReset}>
               Clear filters
+            </Button>
+          )}
+          {canSave && (
+            <Button variant="secondary" size="sm" disabled={saving} onClick={handleSave}>
+              <Bell size={16} />
+              Save this search
             </Button>
           )}
         </div>
@@ -218,7 +255,9 @@ function Home() {
           title="No items found"
           text={
             hasFilters
-              ? "Nothing matches these filters. Try a different search or clear them."
+              ? canSave
+                ? "Nothing matches yet. Save this search and we'll alert you when something does."
+                : "Nothing matches these filters. Try a different search or clear them."
               : "Nothing has been posted yet. Be the first to post an item."
           }
           action={

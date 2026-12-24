@@ -88,3 +88,37 @@ export function MyListingRow({ listing }) {
     </Link>
   );
 }
+
+export function AlertRow({ alert }) {
+  const { item, search_label: label, unread } = alert;
+
+  const body = (
+    <>
+      <Thumb url={item?.image_url} />
+
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">
+          {item ? item.title : "This item was removed"}
+        </span>
+        <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
+          {item && <Badge status={item.status} />}
+          <span className="truncate">Matched: {label}</span>
+        </span>
+      </span>
+
+      {unread && (
+        <span className="shrink-0 rounded-full border border-brand-500 bg-white px-3 py-1 text-xs font-semibold text-brand-600">
+          New
+        </span>
+      )}
+    </>
+  );
+
+  return item ? (
+    <Link to={`/items/${item.id}`} className={rowClass}>
+      {body}
+    </Link>
+  ) : (
+    <div className={rowClass}>{body}</div>
+  );
+}

@@ -5,8 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import { getItems } from "../api/items";
 import { renderWithProviders } from "../test/render";
 import Home from "./Home";
+import { saveSearch } from "../api/alerts";
+import { makeToken } from "../test/helpers";
 
 vi.mock("../api/items", () => ({ getItems: vi.fn() }));
+vi.mock("../api/alerts", () => ({ saveSearch: vi.fn() }));
 
 const wallet = {
   id: "i1",
@@ -136,5 +139,67 @@ describe("Browse page", () => {
       "href",
       "/create-item"
     );
+  });
+
+  it("doesn't offer to save searches to visitors who aren't logged in", async () => {
+    getItems.mockResolvedValue(page([]));
+    const user = userEvent.setup();
+    renderWithProviders(<Home />);
+    await screen.findByText("No items found");
+
+    await user.selectOptions(screen.getByLabelText("Category"), "Calculator");
+
+    expect(screen.queryByRole("button", { name: "Save this search" })).not.toBeInTheDocument();
+  });
+
+  it("offers to save a search once there is something to save", async () => {
+    localStorage.setItem("access_token", makeToken("u1"));
+    getItems.mockResolvedValue(page([]));
+    const user = userEvent.setup();
+    renderWithProviders(<Home />);
+    await screen.findByText("No items found");
+    expect(screen.queryByRole("button", { name: "Save this search" })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Category"), "Calculator");
+
+    expect(await screen.findByRole("button", { name: "Save this search" })).toBeInTheDocument();
+  });
+
+  it("saves exactly the search and filters you applied", async () => {
+    localStorage.setItem("access_token", makeToken("u1"));
+    getItems.mockResolvedValue(page([]));
+    saveSearch.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderWithProviders(<Home />);
+    await screen.findByText("No items found");
+
+    await user.type(screen.getByLabelText("Search items"), "  Casio ");
+    await user.selectOptions(screen.getByLabelText("Category"), "Calculator");
+    await user.selectOptions(screen.getByLabelText("Location"), "E1");
+    await user.click(await screen.findByRole("button", { name: "Save this search" }));
+
+    expect(saveSearch).toHaveBeenCalledWith({
+      query: "Casio",
+      category: "Calculator",
+      location: "E1",
+      status: null,
+    });
+    expect(await screen.findByText(/Search saved/)).toBeInTheDocument();
+  });
+
+  it("tells you why a search couldn't be saved", async () => {
+    localStorage.setItem("access_token", makeToken("u1"));
+    getItems.mockResolvedValue(page([]));
+    saveSearch.mockRejectedValue({
+      response: { data: { detail: "You can save up to 10 searches. Delete one first." } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<Home />);
+    await screen.findByText("No items found");
+
+    await user.selectOptions(screen.getByLabelText("Category"), "Calculator");
+    await user.click(await screen.findByRole("button", { name: "Save this search" }));
+
+    expect(await screen.findByText(/up to 10 searches/)).toBeInTheDocument();
   });
 });

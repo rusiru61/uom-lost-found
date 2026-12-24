@@ -11,11 +11,14 @@ import { Link } from "react-router-dom";
 import { getProfile } from "../api/profile";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getMyListings } from "../api/listings";
+import { getUnreadAlertCount } from "../api/alerts";
+import AlertsPanel from "../components/AlertsPanel";
 
 const TABS = [
   { id: "posts", label: "My posts" },
   { id: "claims", label: "My claims" },
   { id: "listings", label: "My listings" },
+  { id: "alerts", label: "Alerts" },
 ];
 
 const FILTERS = [{ value: "", label: "All" }, ...STATUSES];
@@ -39,6 +42,7 @@ function MyActivity() {
   const [status, setStatus] = useState("");
   const [summary, setSummary] = useState(null);
   const [needsContact, setNeedsContact] = useState(false);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +56,12 @@ function MyActivity() {
     getProfile()
       .then((profile) => {
         if (!cancelled) setNeedsContact(!profile.phone);
+      })
+      .catch(() => {});
+
+    getUnreadAlertCount()
+      .then((n) => {
+        if (!cancelled) setUnreadAlerts(n);
       })
       .catch(() => {});
 
@@ -108,12 +118,19 @@ function MyActivity() {
             className={chip(tab === t.id)}
           >
             {t.label}
+            {t.id === "alerts" && unreadAlerts > 0 && (
+              <span className="ml-2 rounded-full bg-lost px-2 py-0.5 text-xs text-white">
+                {unreadAlerts}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
       <div className="mt-5">
-        {tab === "listings" ? (
+        {tab === "alerts" ? (
+          <AlertsPanel unread={unreadAlerts} onRead={() => setUnreadAlerts(0)} />
+        ) : tab === "listings" ? (
           <PagedList
             key="listings"
             fetchPage={getMyListings}
