@@ -100,13 +100,16 @@ function Home() {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-          Browse items
-        </h1>
-        <p className="mt-2 max-w-xl text-muted">
-          Search what people lost or found around campus.
-        </p>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
+            Browse items
+          </h1>
+          <p className="mt-2 max-w-xl text-muted">
+            Search what people lost or found around campus.
+          </p>
+        </div>
+        <Button to="/create-item">Post an item</Button>
       </div>
 
       <form

@@ -127,4 +127,14 @@ describe("Browse page", () => {
       vi.useRealTimers();
     }
   });
+
+  it("offers a Post an item button next to the title", () => {
+    getItems.mockResolvedValue(page([]));
+    renderWithProviders(<Home />);
+
+    expect(screen.getAllByRole("link", { name: "Post an item" })[0]).toHaveAttribute(
+      "href",
+      "/create-item"
+    );
+  });
 });
