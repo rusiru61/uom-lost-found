@@ -17,7 +17,7 @@ DATABASE_NAME = _required("DATABASE_NAME")
 
 SECRET_KEY = _required("SECRET_KEY")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
 
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME")
 CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY")
@@ -35,6 +35,12 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 BREVO_API_KEY = os.getenv("BREVO_API_KEY")
 MAIL_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL")
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "UoM Lost & Found")
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "30"))
+
+
+# Read at call time so tests can change it
+def refresh_reuse_grace_seconds() -> int:
+    return int(os.getenv("REFRESH_REUSE_GRACE_SECONDS", "20"))
 
 
 # Read at call time (not import time) so tests can switch them on and off

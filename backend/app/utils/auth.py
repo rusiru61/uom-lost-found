@@ -1,44 +1,49 @@
-from jose import JWTError, jwt
+from bson import ObjectId
 from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
-from fastapi.security import HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError, jwt
 
-from app.config import SECRET_KEY, ALGORITHM
+from app.config import ALGORITHM, SECRET_KEY
+from app.db.database import db
 
 security = HTTPBearer()
 
-async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security)
-):
-    token = credentials.credentials
 
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
+async def authenticate(token: str) -> str | None:
+    """The user id behind a valid access token, or None.
 
-        user_id = payload.get("sub")
-
-        if user_id is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid token"
-            )
-
-        return user_id
-
-    except JWTError:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid token"
-        )
-
-def user_id_from_token(token: str) -> str | None:
-    """The user id inside a valid token, or None."""
+    Beyond the signature and expiry, this checks that the account still exists and
+    that the token wasn't revoked: a password reset or "log out everywhere" bumps the
+    account's token_version, which ends every older token at once.
+    """
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     except JWTError:
         return None
-    return payload.get("sub")
+
+    user_id = payload.get("sub")
+    if not isinstance(user_id, str) or not ObjectId.is_valid(user_id):
+        return None
+
+    user = await db.users.find_one(
+        {"_id": ObjectId(user_id)}, projection={"token_version": 1}
+    )
+    if not user:
+        return None
+
+    # Tokens issued before versions existed carry no "tv" and count as version 0
+    if payload.get("tv", 0) != user.get("token_version", 0):
+        return None
+
+    return user_id
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+):
+    user_id = await authenticate(credentials.credentials)
+
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    return user_id

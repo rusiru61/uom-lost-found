@@ -171,3 +171,8 @@ async def create_indexes():
         [("category", 1), ("created_at", -1)], name="item_category_index"
     )
     await db.items.create_index([("occurred_on", -1)], name="item_date_index")
+
+    await db.sessions.create_index("token_hash", unique=True)
+    await db.sessions.create_index("expires_at", expireAfterSeconds=0)
+    await db.sessions.create_index("family_id")
+    await db.sessions.create_index("user_id")
