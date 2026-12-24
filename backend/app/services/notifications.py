@@ -7,6 +7,7 @@ from app.utils.mail_templates import (
     claim_approved_email,
     claim_received_email,
     claim_rejected_email,
+    saved_search_match_email,
 )
 from app.utils.mailer import send_email
 from app.utils.object_id import parse_object_id
@@ -67,5 +68,16 @@ async def notify_conversation_message(
         recipient_id,
         lambda name: chat_message_email(
             name, listing_title, f"{FRONTEND_URL}/messages/{conversation_id}"
+        ),
+    )
+
+
+async def notify_saved_search_match(
+    user_id: str, item_id: str, item_title: str, search_label: str
+) -> None:
+    await _notify(
+        user_id,
+        lambda name: saved_search_match_email(
+            name, item_title, search_label, _item_link(item_id)
         ),
     )

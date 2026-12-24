@@ -22,6 +22,7 @@ from app.routes.reports import router as reports_router
 from app.routes.listings import router as listings_router
 from app.routes.conversations import router as conversations_router
 from app.routes.wake import router as wake_router
+from app.routes.alerts import router as alerts_router
 
 
 @asynccontextmanager
@@ -71,6 +72,7 @@ app.include_router(admin_router)
 app.include_router(listings_router)
 app.include_router(conversations_router)
 app.include_router(wake_router)
+app.include_router(alerts_router)
 
 
 @app.get("/")

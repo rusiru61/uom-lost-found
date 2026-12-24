@@ -11,6 +11,7 @@ from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.schemas.claim import ClaimStatus
 from app.services import notifications
+from app.services import alerts as alert_service
 
 
 async def get_item_or_404(item_id: str) -> dict:
@@ -28,21 +29,25 @@ async def get_owned_item(item_id: str, user_id: str) -> dict:
     return item
 
 
-async def create_item(data: ItemCreate, user_id: str) -> dict:
-    result = await db.items.insert_one(
-        {
-            "title": data.title,
-            "description": data.description,
-            "category": data.category,
-            "location": data.location.value,
-            "status": data.status.value,
-            "image_url": None,
-            "verification_question": data.verification_question,
-            "occurred_on": (data.occurred_on or datetime.now(UTC).date()).isoformat(),
-            "created_by": user_id,
-            "created_at": datetime.now(UTC),
-        }
-    )
+async def create_item(
+    data: ItemCreate, user_id: str, background_tasks: BackgroundTasks
+) -> dict:
+    doc = {
+        "title": data.title,
+        "description": data.description,
+        "category": data.category,
+        "location": data.location.value,
+        "status": data.status.value,
+        "image_url": None,
+        "verification_question": data.verification_question,
+        "occurred_on": (data.occurred_on or datetime.now(UTC).date()).isoformat(),
+        "created_by": user_id,
+        "created_at": datetime.now(UTC),
+    }
+    result = await db.items.insert_one(doc)  # also puts the new _id into doc
+
+    # Alert people whose saved searches match, after the response has been sent
+    background_tasks.add_task(alert_service.notify_matches, doc)
 
     return {
         "message": "Item created successfully",
@@ -134,6 +139,7 @@ async def _purge_item(item: dict) -> None:
     await db.claims.delete_many({"item_id": item_id})
     await db.comments.delete_many({"item_id": item_id})
     await db.messages.delete_many({"item_id": item_id})
+    await db.alerts.delete_many({"item_id": item_id})
     await db.items.delete_one({"_id": item["_id"]})
 
     # Reports about the item or its comments are settled once it's gone

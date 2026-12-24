@@ -176,3 +176,24 @@ async def create_indexes():
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)
     await db.sessions.create_index("family_id")
     await db.sessions.create_index("user_id")
+
+    await db.saved_searches.create_index(
+        [
+            ("user_id", 1),
+            ("query", 1),
+            ("category", 1),
+            ("location", 1),
+            ("status", 1),
+        ],
+        unique=True,
+        name="one_saved_search_per_filter_set",
+    )
+    await db.saved_searches.create_index(
+        [("category", 1), ("location", 1), ("status", 1)], name="saved_search_matching"
+    )
+    await db.alerts.create_index(
+        [("user_id", 1), ("item_id", 1)], unique=True, name="one_alert_per_item_per_user"
+    )
+    await db.alerts.create_index([("user_id", 1), ("created_at", -1)], name="alert_feed")
+    await db.alerts.create_index([("user_id", 1), ("read_at", 1)], name="alert_unread")
+    await db.alerts.create_index("item_id")

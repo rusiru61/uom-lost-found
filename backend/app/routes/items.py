@@ -21,10 +21,11 @@ router = APIRouter(prefix="/items", tags=["Items"])
 @limiter.limit("20/hour", key_func=user_or_ip)
 async def create_item(
     request: Request,
+    background_tasks: BackgroundTasks,
     item: ItemCreate,
     user_id: str = Depends(get_current_user),
 ):
-    return await item_service.create_item(item, user_id)
+    return await item_service.create_item(item, user_id, background_tasks)
 
 
 @router.get("", response_model=PaginatedResponse[ItemResponse])
