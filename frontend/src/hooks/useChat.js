@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
+import { refreshAccessToken } from "../api/client";
+import { isExpired } from "../lib/tokens";
 
 const HEARTBEAT_MS = 25000;
 const MAX_RETRY_MS = 15000;
@@ -124,9 +126,15 @@ export function useChat(adapter) {
         clearInterval(heartbeat);
         if (closedByUs) return;
 
-        // Rejected on purpose: retrying won't help
         if (event.code === CLOSE_NOT_ALLOWED) {
-          setConnection("closed");
+          if (isExpired(token)) {
+            // The login token ran out. Get a fresh one; the new token reconnects the chat.
+            setConnection("connecting");
+            refreshAccessToken().catch(() => setConnection("closed"));
+          } else {
+            // Rejected on purpose: retrying won't help
+            setConnection("closed");
+          }
           return;
         }
 
