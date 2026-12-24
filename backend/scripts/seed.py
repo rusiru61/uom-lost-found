@@ -37,6 +37,8 @@ COLLECTIONS = [
     "listings",
     "conversations",
     "reports",
+    "saved_searches",
+    "alerts",
 ]
 
 USERS = {
@@ -387,6 +389,34 @@ async def seed_conversations(users: dict, listings: dict, sellers: dict) -> None
             )
 
 
+async def seed_alerts(users: dict, items: dict) -> None:
+    label = '"charger" · Charger · lost'
+
+    search_id = await add(
+        "saved_searches",
+        {
+            "user_id": users["finder"],
+            "query": "charger",
+            "category": "Charger",
+            "location": None,
+            "status": "lost",
+            "label": label,
+            "created_at": ago(40),
+        },
+    )
+    await add(
+        "alerts",
+        {
+            "user_id": users["finder"],
+            "item_id": items["charger"],
+            "search_id": search_id,
+            "search_label": label,
+            "created_at": ago(8),
+            "read_at": None,
+            "emailed_at": None,
+        },
+    )
+
 async def seed(images_dir: Path | None, reset: bool) -> None:
     await create_indexes()
 
@@ -402,6 +432,7 @@ async def seed(images_dir: Path | None, reset: bool) -> None:
     users = await seed_users()
     items = await seed_items(users, images_dir)
     await seed_claims(users, items)
+    await seed_alerts(users, items)
     await seed_comments(users, items)
     listings, sellers = await seed_listings(users, images_dir)
     await seed_conversations(users, listings, sellers)

@@ -129,3 +129,14 @@ def test_seeding_twice_needs_reset_and_reset_replaces_cleanly(client, seeded):
     replaced = run_seed("--reset")
     assert replaced.returncode == 0, replaced.stderr
     assert finder_item_total() == before
+
+
+def test_finder_has_an_unread_alert_for_the_lost_charger(client, seeded):
+    finder = login(client, FINDER)
+
+    count = client.get("/me/alerts/unread-count", headers=finder).json()
+    alerts = client.get("/me/alerts", headers=finder).json()
+
+    assert count == {"count": 1}
+    assert alerts["items"][0]["item"]["title"] == "Black Dell laptop charger"
+    assert alerts["items"][0]["unread"] is True
