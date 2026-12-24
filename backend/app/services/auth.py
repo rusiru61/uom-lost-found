@@ -6,11 +6,11 @@ from app.config import FRONTEND_URL, allowed_email_domains, email_verification_r
 from app.db.database import db
 from app.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
 from app.schemas.user import PasswordReset, UserLogin, UserRegister
-from app.services import email_tokens
+from app.services import email_tokens, sessions
 from app.utils.mail_templates import reset_email, verification_email
 from app.utils.mailer import send_email
 from app.utils.object_id import parse_object_id
-from app.utils.security import create_access_token, hash_password, verify_password
+from app.utils.security import hash_password, verify_password
 
 
 def _normalize_email(email: str) -> str:
@@ -96,9 +96,7 @@ async def login_user(data: UserLogin) -> dict:
     if email_verification_required() and not user.get("email_verified", True):
         raise ForbiddenError("Verify your email first. Check your inbox for the link.")
 
-    token = create_access_token({"sub": str(user["_id"])})
-
-    return {"access_token": token, "token_type": "bearer"}
+    return await sessions.start_session(user)
 
 
 async def verify_email(token: str) -> dict:
@@ -143,6 +141,7 @@ async def reset_password(data: PasswordReset) -> dict:
         {"$set": {"password": hash_password(data.password), "email_verified": True}},
     )
     await db.email_tokens.delete_many({"user_id": user_id})
+    await sessions.revoke_all(user_id)
 
     return {"message": "Password updated. You can log in now."}
 

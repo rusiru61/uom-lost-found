@@ -1,13 +1,16 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 
 from app.schemas.user import (
     EmailRequest,
     PasswordReset,
+    RefreshRequest,
     TokenRequest,
     UserLogin,
     UserRegister,
 )
 from app.services import auth as auth_service
+from app.services import sessions as session_service
+from app.utils.auth import get_current_user
 from app.utils.rate_limit import limiter
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -23,6 +26,24 @@ async def register(request: Request, user: UserRegister):
 @limiter.limit("10/minute")
 async def login(request: Request, user: UserLogin):
     return await auth_service.login_user(user)
+
+
+@router.post("/refresh")
+@limiter.limit("60/minute")
+async def refresh(request: Request, data: RefreshRequest):
+    return await session_service.refresh_session(data.refresh_token)
+
+
+@router.post("/logout")
+@limiter.limit("60/minute")
+async def logout(request: Request, data: RefreshRequest):
+    return await session_service.end_session(data.refresh_token)
+
+
+@router.post("/logout-all")
+async def logout_all(user_id: str = Depends(get_current_user)):
+    await session_service.revoke_all(user_id)
+    return {"message": "Logged out of all devices"}
 
 
 @router.post("/verify-email")
@@ -43,13 +64,13 @@ async def forgot_password(request: Request, data: EmailRequest):
     return await auth_service.forgot_password(data.email)
 
 
-@router.post("/reset-password")
-@limiter.limit("20/hour")
-async def reset_password(request: Request, data: PasswordReset):
-    return await auth_service.reset_password(data)
-
-
 @router.post("/check-reset-token")
 @limiter.limit("30/hour")
 async def check_reset_token(request: Request, data: TokenRequest):
     return await auth_service.check_reset_token(data.token)
+
+
+@router.post("/reset-password")
+@limiter.limit("20/hour")
+async def reset_password(request: Request, data: PasswordReset):
+    return await auth_service.reset_password(data)
