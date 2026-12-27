@@ -1,6 +1,6 @@
 import pytest
 
-from app.utils.rate_limit import limiter
+from app.utils.rate_limit import limiter, storage_uri
 from tests.helpers import auth_headers, item_payload
 
 
@@ -46,3 +46,12 @@ def test_item_limit_is_per_user_not_per_ip(client, limits_on):
     # Same IP, different account: not blocked
     response = client.post("/items", json=item_payload(), headers=other_user)
     assert response.status_code == 200
+
+
+def test_rate_limits_live_in_memory_without_redis():
+    assert storage_uri(None) == "memory://"
+    assert storage_uri("") == "memory://"
+
+
+def test_rate_limits_use_redis_when_configured():
+    assert storage_uri("redis://localhost:6379/0") == "redis://localhost:6379/0"

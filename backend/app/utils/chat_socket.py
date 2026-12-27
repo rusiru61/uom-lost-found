@@ -58,15 +58,16 @@ async def serve_chat_socket(
             pass
         return
 
-    chat_manager.join(room, websocket, user_id)
+    await chat_manager.join(room, websocket, user_id)
     try:
         await websocket.send_json({"type": "ready"})
         while True:
             # The only thing clients send is a periodic "ping" that keeps
             # the connection from being dropped as idle
             if await websocket.receive_text() == "ping":
+                await chat_manager.touch(room)
                 await websocket.send_text("pong")
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
-        chat_manager.leave(room, websocket)
+        await chat_manager.leave(room, websocket)

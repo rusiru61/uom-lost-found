@@ -37,8 +37,8 @@ async def send_message(
     other_id = parties["other_id"]
     now = datetime.now(UTC)
 
-    # Decide before inserting, so "recent" doesn't count this message
-    should_email = not chat_manager.is_online(item_id, other_id) and not (
+    other_online = await chat_manager.is_online(item_id, other_id)
+    should_email = not other_online and not (
         await db.messages.find_one(
             {
                 "item_id": item_id,

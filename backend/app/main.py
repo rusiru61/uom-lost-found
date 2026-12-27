@@ -5,9 +5,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
+from app.config import CORS_ORIGINS, REDIS_URL
 
+from app.utils.chat_manager import chat_manager
 from app.utils.rate_limit import limiter
-from app.config import CORS_ORIGINS
 from app.db.database import close_db, db, init_db
 from app.db.indexes import create_indexes
 from app.exceptions import AppError
@@ -30,9 +31,11 @@ async def lifespan(app: FastAPI):
     init_db()
     if os.getenv("TESTING") != "true" or os.getenv("CREATE_INDEXES") == "true":
         await create_indexes()
+    await chat_manager.start(REDIS_URL)
     try:
         yield
     finally:
+        await chat_manager.stop()
         close_db()
 
 

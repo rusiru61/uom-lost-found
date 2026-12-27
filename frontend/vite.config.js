@@ -7,4 +7,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+
+  server: {
+    headers: {
+      'Content-Security-Policy': "script-src 'self' 'unsafe-eval'"
+    }
+  }
 });
