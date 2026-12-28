@@ -17,6 +17,7 @@ import {
   parseToken,
   saveTokens,
 } from "../lib/tokens";
+import { forgetThisDevice } from "../lib/push";
 
 const AuthContext = createContext(null);
 
@@ -44,12 +45,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    const accessToken = getAccessToken();
     const refreshToken = getRefreshToken();
     clearTokens();
     setToken(null);
 
     // Tell the server too, so the refresh token can't be used again. A failure doesn't matter.
     logoutSession(refreshToken).catch(() => {});
+
+    // This device stops getting the old account's notifications
+    forgetThisDevice(accessToken).catch(() => {});
   }, []);
 
   useEffect(() => {
