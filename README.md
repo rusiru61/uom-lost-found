@@ -92,6 +92,36 @@ backend/app
 - **No N+1 queries.** Lists that need related data (seller names, item summaries, pending counts) fetch it in one grouped query per page.
 - **Behaviour is configured, not hardcoded.** University-domain restriction, email verification and admin accounts are environment variables, so the same code runs as a closed campus app or an open demo.
 - **Frontend performance.** Routes are lazy-loaded, images are resized and optimised by Cloudinary, and every list has loading, empty and error states.
+- **Short-lived access tokens, rotating refresh tokens.** Access tokens last 15 minutes. A refresh token works once and returns a new pair. A spent token turning up again after a short grace period means it was copied, so the whole login family is closed. Refresh tokens are stored only as hashes.
+- **Revocation without a blocklist.** Every access token carries the account's token_version. A password reset or "log out of all devices" bumps it, so every older token dies at once. The cost is one small database read per request, and it also stops tokens of deleted accounts working.
+- **Safe renewal across tabs.** The browser renews the login one request at a time, even across tabs (Web Locks), so a spent refresh token is never replayed. A bad connection never logs anyone out; only a clear refusal from the server does.
+- **Tokens in localStorage, on purpose.** The site and the API are on different domains, and browsers increasingly block cross-site cookies, so an httpOnly cookie would break logins for some visitors. Short lifetimes, rotation and revocation limit what a stolen token can do. On a single domain I would use a cookie.
+- **Push destinations are allow-listed.** The server sends a request to every stored push address, so only the browsers' own push services are accepted. Anything else (an internal address, say) is refused.
+- **Notifications carry no private details.** Emails and pushes show a title only, never message text or claim proof. The content stays behind login.
+
+# Reliability on Free Hosting
+
+- **A wake-up page instead of a broken site.** The free API sleeps when idle and only wakes for a real browser visit. The site checks the server first, and if it's asleep, shows a page that wakes it in a hidden frame, with an honest estimated progress bar, then returns you to where you were.
+- **Failed saves don't interrupt people.** Only failed reads send visitors to the wake page. A failed save shows its normal error, so nobody loses a half-written form.
+- **Chat supports WebSockets or polling.** One setting selects the transport because some hosts block WebSockets. Both use the same history endpoint, so behavior is identical.
+
+# Real-Time and Scaling
+
+- **Optional Redis.** With `REDIS_URL`, rate-limit counters, chat delivery (publish and subscribe), and "who is online" (counters with an expiry) are shared across several server copies. If Redis fails, rate limits fall back to memory and chat to the local server. This is tested with a fake Redis and demonstrated with a two-copy Docker setup. Redis is not enabled on the free demo host.
+
+# Data and Features
+
+- **Saved searches run after the response is sent.** Posting an item never waits for matching. The database narrows candidates by exact filters, search words are checked in code, and a unique index guarantees one alert per person per item. Alert emails are capped at 10 per day per person.
+- **Dates are calendar days, not timestamps.** An item's "date lost or found" is stored as `YYYY-MM-DD`, and the browser uses the local day. Sri Lanka is 5.5 hours ahead of UTC, so UTC-based dates would show yesterday for the first hours of every day. The API allows tomorrow as slack for the same reason.
+- **HEIC photos are converted on the server.** Content is sniffed rather than trusting the file name, converted off the main thread, rotated upright, and scaled down to 2400 pixels, which also keeps stored images small.
+- **Moderation by construction.** Admins come from an environment list and need a verified email. The admin router carries its permission check as a router-wide dependency, so no admin route can be added without it. Reports are unique per person per target, and removing content settles its reports.
+- **Demo data is safe to reset.** The seed script marks everything it creates, asks you to type the database name before writing, and is itself tested through the real API.
+
+# Quality
+
+- **Four layers of tests.** Backend integration tests against a real MongoDB, a fake Redis for multi-server behavior, component tests with a mocked API, and Playwright tests driving a real browser against a real backend. CI runs all of them against real services, and `main` requires green checks.
+- **Accessible markup follows from how tests are written.** Tests find things by role and label, the way a screen reader does, and animations respect the reduced-motion setting. The project has not had a formal accessibility audit.
+- **One branch per feature, merged by pull request.** The free API host forced a deploy-only branch with the WebSocket code removed. The process for updating it is documented rather than hidden.
 
 ## Run it locally
 
