@@ -26,3 +26,7 @@ class NotFoundError(AppError):
 
 class UpstreamError(AppError):
     status_code = 502
+
+
+class ServiceUnavailableError(AppError):
+    status_code = 503

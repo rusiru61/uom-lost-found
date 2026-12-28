@@ -12,6 +12,7 @@ import { getErrorMessage } from "../lib/errors";
 import { validatePhone } from "../lib/validation";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { logoutEverywhere } from "../api/auth";
+import PushSettings from "../components/PushSettings";
 
 function Profile() {
   useDocumentTitle("Profile");
@@ -195,6 +196,8 @@ function Profile() {
         </Button>
       </form>
 
+      <PushSettings />
+
       {profile.is_admin && (
         <div className="mt-6 flex justify-center">
           <Button to="/admin" variant="secondary">
@@ -207,7 +210,7 @@ function Profile() {
         <Button variant="secondary" onClick={handleLogout}>
           Log out
         </Button>
-        <Button variant="ghost" onClick={handleLogoutAll}>
+        <Button variant="ghost" className="border border-red-500 text-red-500 hover:bg-red-100 hover:text-red-500 transition-colors" onClick={handleLogoutAll}>
           Log out of all devices
         </Button>
       </div>

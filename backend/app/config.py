@@ -58,3 +58,13 @@ def allowed_email_domains() -> list[str]:
 def admin_emails() -> set[str]:
     raw = os.getenv("ADMIN_EMAILS", "")
     return {e.strip().lower() for e in raw.split(",") if e.strip()}
+
+
+# Web Push identifies this server to browsers' push services with a key pair.
+# Without both keys the feature switches itself off.
+def vapid_settings() -> tuple[str | None, str | None, str]:
+    return (
+        os.getenv("VAPID_PUBLIC_KEY") or None,
+        os.getenv("VAPID_PRIVATE_KEY") or None,
+        os.getenv("VAPID_SUBJECT") or "mailto:admin@example.com",
+    )
