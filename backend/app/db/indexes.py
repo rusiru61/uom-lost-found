@@ -197,3 +197,10 @@ async def create_indexes():
     await db.alerts.create_index([("user_id", 1), ("created_at", -1)], name="alert_feed")
     await db.alerts.create_index([("user_id", 1), ("read_at", 1)], name="alert_unread")
     await db.alerts.create_index("item_id")
+
+    await db.push_subscriptions.create_index(
+        "endpoint", unique=True, name="one_record_per_browser_address"
+    )
+    await db.push_subscriptions.create_index(
+        [("user_id", 1), ("created_at", -1)], name="devices_of_a_user"
+    )

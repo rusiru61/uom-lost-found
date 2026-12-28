@@ -9,6 +9,9 @@ os.environ["ALLOWED_EMAIL_DOMAINS"] = ""
 os.environ["ADMIN_EMAILS"] = ""
 os.environ["CORS_ORIGINS"] = "http://localhost:5173"
 os.environ["REFRESH_REUSE_GRACE_SECONDS"] = "0"
+os.environ["VAPID_PUBLIC_KEY"] = ""
+os.environ["VAPID_PRIVATE_KEY"] = ""
+os.environ["VAPID_SUBJECT"] = ""
 
 import pytest
 
