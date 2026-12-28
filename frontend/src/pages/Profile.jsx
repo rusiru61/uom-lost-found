@@ -12,6 +12,7 @@ import { getErrorMessage } from "../lib/errors";
 import { validatePhone } from "../lib/validation";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { logoutEverywhere } from "../api/auth";
+import PushSettings from "../components/PushSettings";
 
 function Profile() {
   useDocumentTitle("Profile");
@@ -194,6 +195,8 @@ function Profile() {
           {saving ? "Saving..." : "Save changes"}
         </Button>
       </form>
+
+      <PushSettings />
 
       {profile.is_admin && (
         <div className="mt-6 flex justify-center">

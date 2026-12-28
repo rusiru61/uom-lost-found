@@ -7,9 +7,11 @@ import { getProfile } from "../api/profile";
 import { makeToken } from "../test/helpers";
 import { renderWithProviders } from "../test/render";
 import Profile from "./Profile";
+import { getPushConfig } from "../api/push";
 
 vi.mock("../api/auth", () => ({ logoutEverywhere: vi.fn(), logoutSession: vi.fn() }));
 vi.mock("../api/profile", () => ({ getProfile: vi.fn(), updateProfile: vi.fn() }));
+vi.mock("../api/push", () => ({ getPushConfig: vi.fn() }));
 
 beforeEach(() => {
   localStorage.setItem("access_token", makeToken("u1"));
@@ -23,6 +25,7 @@ beforeEach(() => {
     email_notifications: true,
     is_admin: false,
   });
+  getPushConfig.mockResolvedValue({ enabled: false, public_key: null });
 });
 
 describe("Profile page", () => {

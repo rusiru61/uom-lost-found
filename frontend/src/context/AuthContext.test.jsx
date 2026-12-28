@@ -4,13 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { logoutSession } from "../api/auth";
 import { makeToken } from "../test/helpers";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { forgetThisDevice } from "../lib/push";
 
 vi.mock("../api/auth", () => ({ logoutSession: vi.fn() }));
+vi.mock("../lib/push", () => ({ forgetThisDevice: vi.fn() }));
 
 const wrapper = ({ children }) => <AuthProvider>{children}</AuthProvider>;
 
 beforeEach(() => {
   logoutSession.mockResolvedValue({});
+  forgetThisDevice.mockResolvedValue();
 });
 
 describe("AuthContext", () => {
@@ -110,5 +113,15 @@ describe("AuthContext", () => {
     });
 
     expect(result.current.isAuthenticated).toBe(false);
+  });
+
+  it("stops this device getting notifications when you log out", () => {
+    const token = makeToken("abc123");
+    localStorage.setItem("access_token", token);
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    act(() => result.current.logout());
+
+    expect(forgetThisDevice).toHaveBeenCalledWith(token);
   });
 });
