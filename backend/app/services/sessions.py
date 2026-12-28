@@ -112,3 +112,4 @@ async def revoke_all(user_id: str) -> None:
         {"$inc": {"token_version": 1}},
     )
     await db.sessions.delete_many({"user_id": user_id})
+    await db.push_subscriptions.delete_many({"user_id": user_id})

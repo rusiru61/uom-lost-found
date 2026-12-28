@@ -11,6 +11,7 @@ from app.utils.mail_templates import (
 )
 from app.utils.mailer import send_email
 from app.utils.object_id import parse_object_id
+from app.services import push
 
 logger = logging.getLogger(__name__)
 
@@ -38,12 +39,18 @@ async def notify_claim_received(owner_id: str, item_id: str, item_title: str) ->
         owner_id,
         lambda name: claim_received_email(name, item_title, _item_link(item_id)),
     )
+    await push.notify_user(
+        owner_id, "Someone claimed your item", item_title, f"/items/{item_id}"
+    )
 
 
 async def notify_claim_approved(claimant_id: str, item_id: str, item_title: str) -> None:
     await _notify(
         claimant_id,
         lambda name: claim_approved_email(name, item_title, _item_link(item_id)),
+    )
+    await push.notify_user(
+        claimant_id, "Your claim was approved", item_title, f"/items/{item_id}"
     )
 
 
@@ -52,12 +59,18 @@ async def notify_claim_rejected(claimant_id: str, item_id: str, item_title: str)
         claimant_id,
         lambda name: claim_rejected_email(name, item_title, _item_link(item_id)),
     )
+    await push.notify_user(
+        claimant_id, "Your claim was not approved", item_title, f"/items/{item_id}"
+    )
 
 
 async def notify_chat_message(recipient_id: str, item_id: str, item_title: str) -> None:
     await _notify(
         recipient_id,
         lambda name: chat_message_email(name, item_title, _item_link(item_id)),
+    )
+    await push.notify_user(
+        recipient_id, "New message", f"About: {item_title}", f"/items/{item_id}"
     )
 
 
@@ -70,6 +83,12 @@ async def notify_conversation_message(
             name, listing_title, f"{FRONTEND_URL}/messages/{conversation_id}"
         ),
     )
+    await push.notify_user(
+        recipient_id,
+        "New message",
+        f"About: {listing_title}",
+        f"/messages/{conversation_id}",
+    )
 
 
 async def notify_saved_search_match(
@@ -80,4 +99,7 @@ async def notify_saved_search_match(
         lambda name: saved_search_match_email(
             name, item_title, search_label, _item_link(item_id)
         ),
+    )
+    await push.notify_user(
+        user_id, "New match for your saved search", item_title, f"/items/{item_id}"
     )
