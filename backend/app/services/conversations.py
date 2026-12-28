@@ -127,7 +127,7 @@ async def _store_and_push(
     room = room_key(conversation_id)
     now = datetime.now(UTC)
 
-    other_online = chat_manager.is_online(room, other_id)
+    other_online = await chat_manager.is_online(room, other_id)
 
     # Decide before inserting, so "recent" doesn't count this message
     recently_sent = await db.messages.find_one(

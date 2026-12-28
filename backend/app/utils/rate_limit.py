@@ -5,7 +5,12 @@ from jose import JWTError, jwt
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from app.config import ALGORITHM, SECRET_KEY
+from app.config import ALGORITHM, REDIS_URL, SECRET_KEY
+
+
+def storage_uri(redis_url: str | None) -> str:
+    """Counters live in Redis when there is one, so every server copy shares them."""
+    return redis_url or "memory://"
 
 
 def user_or_ip(request: Request) -> str:
@@ -26,4 +31,7 @@ def user_or_ip(request: Request) -> str:
 limiter = Limiter(
     key_func=get_remote_address,
     enabled=os.getenv("TESTING") != "true",
+    storage_uri=storage_uri(REDIS_URL),
+    # If Redis goes down, keep limiting in memory instead of failing requests
+    in_memory_fallback_enabled=bool(REDIS_URL),
 )

@@ -37,6 +37,8 @@ MAIL_FROM_EMAIL = os.getenv("MAIL_FROM_EMAIL")
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "UoM Lost & Found")
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "30"))
 
+# Optional. Lets several API copies share rate-limit counters and chat delivery.
+REDIS_URL = os.getenv("REDIS_URL") or None
 
 # Read at call time so tests can change it
 def refresh_reuse_grace_seconds() -> int:
