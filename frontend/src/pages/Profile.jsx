@@ -210,7 +210,7 @@ function Profile() {
         <Button variant="secondary" onClick={handleLogout}>
           Log out
         </Button>
-        <Button variant="ghost" onClick={handleLogoutAll}>
+        <Button variant="ghost" className="border border-red-500 text-red-500 hover:bg-red-100 hover:text-red-500 transition-colors" onClick={handleLogoutAll}>
           Log out of all devices
         </Button>
       </div>

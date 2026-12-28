@@ -139,7 +139,7 @@ function PushSettings() {
           <Button variant="secondary" disabled={busy} onClick={sendTest}>
             Send a test
           </Button>
-          <Button variant="ghost" disabled={busy} onClick={turnOff}>
+          <Button variant="ghost" disabled={busy} onClick={turnOff} className="border border-red-500 text-red-500 hover:bg-red-50 hover:text-red-500 transition-colors">
             Turn off
           </Button>
         </div>
