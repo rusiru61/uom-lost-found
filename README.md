@@ -22,22 +22,27 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 ## Features
 
 **Lost and found**
-- Post a lost or found item with photo, category and campus location (EOE, E1, library, canteen, hostels)
-- Search, filter and sort with pagination
-- **Claim with proof:** finders can attach a private-answer question ("What is written on the back cover?"). Claimants answer it, and only the finder sees the answers
+- Post a lost or found item with a photo (JPEG, PNG, WebP or iPhone HEIC), category, campus location and the date it was lost or found
+- Search and filter by word, location, category, status and date, with sorting and pagination
+- **Claim with proof:** finders can attach a private question ("What is written on the back cover?"). Claimants answer it, and only the finder sees the answers
 - One approved claim per item, enforced by the database. Pending claims are rejected automatically when an item closes
-- **Handover:** after approval, the finder and claimant see each other's contact details. Nobody else does
-- **Live chat** between the finder and claimant, over WebSockets with automatic reconnect
+- **Handover:** after approval, the finder and claimant see each other's contact details, and nobody else does
+- **Live chat** between the finder and claimant
+- **Saved searches and alerts:** save a search and get an in-app alert, plus an email or push notification, when a matching item is posted
 
 **Marketplace**
-- Listings with price (or free), condition, category, photo, search and filters
-- Mark as sold or available. Buyers message sellers in real time, with an inbox and unread indicator
+- Listings with price (or free), condition, category, photo, search and filters; mark as sold or available
+- Buyers message sellers, with an inbox and an unread indicator
 
 **Accounts and safety**
-- Email verification and password reset (single-use, expiring links), optional university-domain restriction
-- Report items, comments and listings. An admin queue to dismiss or remove content
-- Email notifications for claims, decisions and new messages, with opt-out
-- Rate limiting per user, upload validation, hashed tokens
+- Email verification and password reset (single-use, expiring links), with an optional university-domain restriction
+- Short-lived logins that renew themselves, and "log out of all devices"; resetting a password ends every login
+- Report items, comments and listings, with an admin queue to dismiss or remove content
+- Notifications by email and browser push, each with opt-outs; nothing private is ever in a notification
+- Per-user rate limiting and content checks on uploaded files
+
+**Built for free hosting**
+- A wake-up page with a progress bar when the free API has gone to sleep, and a polling fallback for chat where WebSockets are blocked
 
 ![Browse](docs/screenshots/browse.png)
 ![Claim review](docs/screenshots/claim-review.png)
@@ -62,10 +67,12 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 
 ```mermaid
 flowchart LR
-  Browser["React app (Vercel)"] -- "REST + WebSocket" --> API["FastAPI (Render)"]
+  Browser["React app (Cloudflare Pages)"] -- "REST, plus WebSocket or polling" --> API["FastAPI (SnapDeploy)"]
   API --> DB[("MongoDB Atlas")]
   API --> Images["Cloudinary"]
   API --> Mail["Brevo email"]
+  API --> Push["Browser push services"]
+  API -.->|optional| Redis[("Redis")]
 ```
 
 The backend keeps routes thin and puts business rules in a services layer:
@@ -156,6 +163,18 @@ Or run everything with Docker (needs `backend/.env` with a secret key and Cloudi
 docker compose up --build
 ```
 
+Several API copies sharing chat through Redis (needs Docker):
+
+```bash
+docker compose -f docker-compose.scaled.yml up --build
+```
+
+Browser tests (activate the Python environment first; they use their own ports and a separate `uom_e2e` database):
+
+```bash
+cd e2e && npm ci && npx playwright install chromium && npm test
+```
+
 ### Environment variables
 
 | Backend | Purpose |
@@ -169,6 +188,11 @@ docker compose up --build
 | `REQUIRE_EMAIL_VERIFICATION` | `true` to require verified email before login |
 | `ALLOWED_EMAIL_DOMAINS` | Comma-separated domains allowed to register; empty allows all |
 | `ADMIN_EMAILS` | Comma-separated admin accounts |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Lifetime of a login token (15 recommended) |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | How long a login can renew itself (default 30) |
+| `REFRESH_REUSE_GRACE_SECONDS` | Grace for a retried renewal after a lost response (default 20) |
+| `REDIS_URL` | Optional. Shares rate limits and chat delivery between several API copies |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications. Make a pair with `python -m scripts.generate_vapid_keys`. Without them push is off |
 
 | Frontend | Purpose |
 |---|---|
@@ -176,23 +200,31 @@ docker compose up --build
 | `VITE_REQUIRE_UNI_EMAIL` | Show the university-email rule on the sign-up form |
 | `VITE_DEMO_LOGINS` | Show the demo login buttons |
 | `VITE_CHAT_TRANSPORT` | websocket by default, or polling for hosts that block WebSockets |
+| `VITE_CHAT_TRANSPORT` | `websocket` (default) or `polling` for hosts that block WebSockets |
+| `VITE_CHAT_POLL_MS` | How often polling chat checks for messages (default 5000) |
 
 ## Tests and CI
 
 ```bash
-cd backend && pytest -q     # 165 tests (needs MongoDB; uses its own test database)
-cd frontend && npm test     # 136 tests
+cd backend && pytest -q     # 236 tests (needs MongoDB; uses its own test database)
+cd frontend && npm test     # 213 tests
+cd e2e && npm test          # 7 browser tests against a real backend and database
 ```
 
-GitHub Actions runs the backend tests against a real MongoDB, the frontend lint, tests and build, and a Docker build of both images on every pull request. `main` requires all three checks to pass.
+GitHub Actions runs, on every pull request: the backend tests against a real MongoDB, the frontend lint, tests and build, a Docker build of both images, and the Playwright tests. `main` requires the checks to pass.
 
 ## Known limitations and future work
 
-- The free API instance sleeps when idle, so the first request can be slow. A warm-up request fires when the site opens.
-- Rate-limit counters and WebSocket connections live in server memory, which assumes one instance. Scaling out would need Redis.
-- Login tokens last 60 minutes and are not revoked on password reset.
-- Chat updates every few seconds on the free demo host because it blocks WebSockets.
-- Borrowing and lending items, push notifications and an iOS HEIC photo converter are not built.
+- The free API sleeps when idle and wakes only for a browser visit. The site detects this and walks the visitor through waking it, which takes about a minute. The free host also has a monthly running-hours cap.
+- The free host blocks WebSockets, so chat on the live demo checks for new messages every few seconds. Everywhere else it is instant.
+- Redis support is implemented and tested but not enabled on the demo, which runs a single API copy.
+- Login tokens are kept in `localStorage` because the site and API are on different domains (see Design decisions).
+- Push notifications need HTTPS and a server key pair. On iPhone they work only after the site is added to the Home Screen. Desktop browsers must be running.
+- Email depends on a verified sender; mail from a plain Gmail address may land in spam.
+- No typing indicators or read receipts, and unread counts refresh when you change pages.
+- Moderation is report, dismiss and remove. There are no user bans or automatic hiding after several reports.
+- Borrowing and lending items, English-only text (no Sinhala or Tamil), and a formal accessibility audit are not done.
+- No Content-Security-Policy yet: it needs careful testing with the wake-up frame, images and the API.
 
 ## License
 
@@ -200,4 +232,4 @@ MIT, see [LICENSE](LICENSE).
 
 ## Deployment notes
 
-The live demo runs on free tiers: Vercel (frontend), SnapDeploy (API) and MongoDB Atlas. SnapDeploy's free plan blocks WebSockets, so the deployed API runs from the `deploy/snapdeploy-api` branch, which is `main` with the WebSocket code removed. The frontend is built with `VITE_CHAT_TRANSPORT=polling`, so chat checks for new messages every few seconds. On a host that allows WebSockets, `main` runs as is and chat is instant. The free API sleeps when idle, so the first load can take about a minute.
+The live demo runs on free tiers: Cloudflare Pages (frontend), SnapDeploy (API) and MongoDB Atlas. SnapDeploy's free plan blocks WebSockets, so the API is deployed from the `deploy/snapdeploy-api` branch, which is `main` with the WebSocket code and the tests removed. The frontend is built with `VITE_CHAT_TRANSPORT=polling`. On a host that allows WebSockets, `main` runs as it is and chat is instant. The free API sleeps when idle, so the site detects that and shows a wake-up page with a progress bar.
