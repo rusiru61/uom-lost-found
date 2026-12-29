@@ -99,17 +99,17 @@ backend/app
 - **Push destinations are allow-listed.** The server sends a request to every stored push address, so only the browsers' own push services are accepted. Anything else (an internal address, say) is refused.
 - **Notifications carry no private details.** Emails and pushes show a title only, never message text or claim proof. The content stays behind login.
 
-# Reliability on Free Hosting
+### Reliability on Free Hosting
 
 - **A wake-up page instead of a broken site.** The free API sleeps when idle and only wakes for a real browser visit. The site checks the server first, and if it's asleep, shows a page that wakes it in a hidden frame, with an honest estimated progress bar, then returns you to where you were.
 - **Failed saves don't interrupt people.** Only failed reads send visitors to the wake page. A failed save shows its normal error, so nobody loses a half-written form.
 - **Chat supports WebSockets or polling.** One setting selects the transport because some hosts block WebSockets. Both use the same history endpoint, so behavior is identical.
 
-# Real-Time and Scaling
+### Real-Time and Scaling
 
 - **Optional Redis.** With `REDIS_URL`, rate-limit counters, chat delivery (publish and subscribe), and "who is online" (counters with an expiry) are shared across several server copies. If Redis fails, rate limits fall back to memory and chat to the local server. This is tested with a fake Redis and demonstrated with a two-copy Docker setup. Redis is not enabled on the free demo host.
 
-# Data and Features
+### Data and Features
 
 - **Saved searches run after the response is sent.** Posting an item never waits for matching. The database narrows candidates by exact filters, search words are checked in code, and a unique index guarantees one alert per person per item. Alert emails are capped at 10 per day per person.
 - **Dates are calendar days, not timestamps.** An item's "date lost or found" is stored as `YYYY-MM-DD`, and the browser uses the local day. Sri Lanka is 5.5 hours ahead of UTC, so UTC-based dates would show yesterday for the first hours of every day. The API allows tomorrow as slack for the same reason.
@@ -117,7 +117,7 @@ backend/app
 - **Moderation by construction.** Admins come from an environment list and need a verified email. The admin router carries its permission check as a router-wide dependency, so no admin route can be added without it. Reports are unique per person per target, and removing content settles its reports.
 - **Demo data is safe to reset.** The seed script marks everything it creates, asks you to type the database name before writing, and is itself tested through the real API.
 
-# Quality
+### Quality
 
 - **Four layers of tests.** Backend integration tests against a real MongoDB, a fake Redis for multi-server behavior, component tests with a mocked API, and Playwright tests driving a real browser against a real backend. CI runs all of them against real services, and `main` requires green checks.
 - **Accessible markup follows from how tests are written.** Tests find things by role and label, the way a screen reader does, and animations respect the reduced-motion setting. The project has not had a formal accessibility audit.
