@@ -45,7 +45,7 @@ python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
 python-jose==3.5.0
 python-multipart==0.0.34
-PyYAML==6.0.3
+PyYAML==6.0.5
 redis==8.1.0
 rsa==4.9.1
 ruff==0.17.5
