@@ -85,9 +85,9 @@ async def refresh_session(refresh_token: str) -> dict:
 
     user = await db.users.find_one(
         {"_id": parse_object_id(session["user_id"], "User")},
-        projection={"token_version": 1},
+        projection={"token_version": 1, "banned": 1},
     )
-    if not user:
+    if not user or user.get("banned"):
         await db.sessions.delete_many({"family_id": session["family_id"]})
         raise UnauthorizedError(EXPIRED)
 

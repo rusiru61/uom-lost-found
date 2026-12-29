@@ -92,6 +92,10 @@ async def login_user(data: UserLogin) -> dict:
     if not user or not verify_password(data.password, user["password"]):
         raise UnauthorizedError("Invalid credentials")
 
+    # Also after the password, so only the account's owner learns it's suspended
+    if user.get("banned"):
+        raise ForbiddenError(f"This account is suspended. Reason: {user['ban_reason']}")
+
     # Checked after the password, so strangers can't probe which emails are unverified
     if email_verification_required() and not user.get("email_verified", True):
         raise ForbiddenError("Verify your email first. Check your inbox for the link.")

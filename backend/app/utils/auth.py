@@ -26,9 +26,9 @@ async def authenticate(token: str) -> str | None:
         return None
 
     user = await db.users.find_one(
-        {"_id": ObjectId(user_id)}, projection={"token_version": 1}
+        {"_id": ObjectId(user_id)}, projection={"token_version": 1, "banned": 1}
     )
-    if not user:
+    if not user or user.get("banned"):
         return None
 
     # Tokens issued before versions existed carry no "tv" and count as version 0
