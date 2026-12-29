@@ -6,6 +6,7 @@ import {
   formatPrice,
   toWhatsAppNumber,
   formatDate,
+  initials,
 } from "./format";
 
 describe("toWhatsAppNumber", () => {
@@ -54,5 +55,18 @@ describe("formatDate", () => {
   it("shows a plain date on the same day in every time zone", () => {
     expect(formatDate("2026-01-05")).toBe("5 Jan 2026");
     expect(formatDate("")).toBe("");
+  });
+});
+
+describe("initials", () => {
+  it("takes the first letters of the first two names", () => {
+    expect(initials("Nimal Perera")).toBe("NP");
+    expect(initials("kasun")).toBe("K");
+    expect(initials("  Amal  de   Silva ")).toBe("AD");
+  });
+
+  it("copes with missing names", () => {
+    expect(initials("")).toBe("?");
+    expect(initials(null)).toBe("?");
   });
 });

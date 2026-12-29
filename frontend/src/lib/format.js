@@ -40,3 +40,15 @@ export function formatDate(value) {
     year: "numeric",
   });
 }
+
+/** Up to two letters for an avatar: "Nimal Perera" becomes "NP". */
+export function initials(name) {
+  const letters = (name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase());
+
+  return letters.join("") || "?";
+}
