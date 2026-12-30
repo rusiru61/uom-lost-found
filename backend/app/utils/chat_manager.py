@@ -13,5 +13,8 @@ class ChatManager:
     async def broadcast(self, room: str, payload: dict) -> None:
         return None
 
+    async def disconnect_user(self, user_id: str) -> None:
+        return None
+
 
 chat_manager = ChatManager()
