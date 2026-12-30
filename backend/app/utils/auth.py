@@ -7,6 +7,7 @@ from app.config import ALGORITHM, SECRET_KEY
 from app.db.database import db
 
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
 
 
 async def authenticate(token: str) -> str | None:
@@ -47,3 +48,15 @@ async def get_current_user(
         raise HTTPException(status_code=401, detail="Invalid token")
 
     return user_id
+
+
+async def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security),
+) -> str | None:
+    """For public pages: nobody is fine, but a bad token is still a 401.
+
+    The 401 is what makes the frontend renew an expired token and try again.
+    """
+    if credentials is None:
+        return None
+    return await get_current_user(credentials)

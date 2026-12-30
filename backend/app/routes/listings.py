@@ -14,7 +14,7 @@ from app.schemas.pagination import PaginatedResponse
 from app.schemas.report import ReportCreate
 from app.services import listings as listing_service
 from app.services import reports as report_service
-from app.utils.auth import get_current_user
+from app.utils.auth import get_current_user, get_optional_user
 from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(prefix="/listings", tags=["Marketplace"])
@@ -55,8 +55,10 @@ async def get_listings(
 
 
 @router.get("/{listing_id}", response_model=ListingResponse)
-async def get_listing(listing_id: str):
-    return await listing_service.get_listing(listing_id)
+async def get_listing(
+    listing_id: str, viewer_id: str | None = Depends(get_optional_user)
+):
+    return await listing_service.get_listing(listing_id, viewer_id)
 
 
 @router.put("/{listing_id}")

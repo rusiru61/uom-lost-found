@@ -98,3 +98,5 @@ class ItemResponse(BaseModel):
     verification_question: str | None = None
     created_by: str
     created_at: str
+    # Only the owner, admins and existing claimants ever receive a hidden one
+    hidden: bool = False

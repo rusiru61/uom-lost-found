@@ -55,6 +55,16 @@ def allowed_email_domains() -> list[str]:
     return [d.strip().lower() for d in raw.split(",") if d.strip()]
 
 
+def report_hide_threshold() -> int:
+    """How many different eligible people must report something to hide it."""
+    return int(os.getenv("REPORT_HIDE_THRESHOLD", "3"))
+
+
+def report_min_account_days() -> int:
+    """Reports from accounts younger than this don't count towards hiding."""
+    return int(os.getenv("REPORT_MIN_ACCOUNT_DAYS", "3"))
+
+
 def admin_emails() -> set[str]:
     raw = os.getenv("ADMIN_EMAILS", "")
     return {e.strip().lower() for e in raw.split(",") if e.strip()}

@@ -5,6 +5,7 @@ from fastapi import UploadFile
 
 from app.db.database import db
 from app.services import admin_log
+from app.services.visibility import VISIBLE, ensure_listing_visible
 from app.exceptions import ForbiddenError, NotFoundError
 from app.schemas.item import Location
 from app.schemas.listing import (
@@ -40,6 +41,7 @@ def _map_listing(doc: dict, seller_name: str | None) -> dict:
         "image_url": doc.get("image_url"),
         "seller_id": doc["seller_id"],
         "seller_name": seller_name,
+        "hidden": doc.get("hidden", False),
         "created_at": to_iso(doc["created_at"]),
     }
 
@@ -114,7 +116,9 @@ async def list_listings(
     if max_price is not None:
         query["price"] = {"$lte": max_price}
     if seller_id:
-        query["seller_id"] = seller_id
+        query["seller_id"] = seller_id  # their own page shows hidden ones too
+    else:
+        query.update(VISIBLE)
     if search:
         query["$text"] = {"$search": search}
 
@@ -141,8 +145,9 @@ async def list_listings(
     )
 
 
-async def get_listing(listing_id: str) -> dict:
+async def get_listing(listing_id: str, viewer_id: str | None = None) -> dict:
     doc = await get_listing_or_404(listing_id)
+    await ensure_listing_visible(doc, viewer_id)
     names = await _seller_names([doc])
     return _map_listing(doc, names.get(doc["seller_id"]))
 

@@ -33,6 +33,9 @@ async def create_claim(
     if item["created_by"] == user_id:
         raise BadRequestError("Cannot claim your own item")
 
+    if item.get("hidden"):
+        raise NotFoundError("Item not found")
+
     if item["status"] == ItemStatus.RESOLVED.value:
         raise BadRequestError("Cannot claim a resolved item")
 

@@ -189,6 +189,8 @@ async def start_conversation(
     )
 
     if not conversation:
+        if listing.get("hidden"):
+            raise NotFoundError("Listing not found")
         if listing["status"] == ListingStatus.SOLD.value:
             raise BadRequestError("This listing has been sold.")
 

@@ -4,6 +4,7 @@ from fastapi import BackgroundTasks, UploadFile
 
 from app.db.database import db
 from app.services import admin_log
+from app.services.visibility import VISIBLE, ensure_item_visible
 from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.item import ItemCreate, ItemSort, ItemStatus, ItemUpdate, Location
 from app.utils.cloudinary import upload_image
@@ -71,7 +72,7 @@ async def list_items(
     if date_from and date_to and date_from > date_to:
         raise BadRequestError("The start date must be before the end date.")
 
-    query: dict = {}
+    query: dict = {**VISIBLE}
 
     if location:
         query["location"] = location.value
@@ -112,8 +113,10 @@ async def list_items(
         total=total,
     )
 
-async def get_item(item_id: str) -> dict:
-    return map_item(await get_item_or_404(item_id))
+async def get_item(item_id: str, viewer_id: str | None = None) -> dict:
+    item = await get_item_or_404(item_id)
+    await ensure_item_visible(item, viewer_id)
+    return map_item(item)
 
 
 async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:

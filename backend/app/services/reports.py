@@ -6,7 +6,7 @@ from pymongo.errors import DuplicateKeyError
 from app.db.database import db
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.report import ReportCreate, ReportStatus, ReportTarget
-from app.services import admin_log
+from app.services import admin_log, auto_hide
 from app.services.items import get_item_or_404
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
@@ -36,6 +36,8 @@ async def _save_report(
         )
     except DuplicateKeyError:
         raise BadRequestError("You already reported this.")
+
+    await auto_hide.hide_if_reported_enough(target_type.value, target_id)
 
     return {"message": "Thanks, your report was sent."}
 

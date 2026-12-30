@@ -13,5 +13,6 @@ def map_item(item: dict) -> ItemResponse:
         verification_question=item.get("verification_question"),
         occurred_on=item.get("occurred_on"),
         created_by=item["created_by"],
-        created_at=item["created_at"].isoformat()
+        created_at=item["created_at"].isoformat(),
+        hidden=item.get("hidden", False),
     )
