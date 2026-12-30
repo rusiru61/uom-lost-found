@@ -4,6 +4,7 @@ from pymongo import MongoClient
 
 from app.config import DATABASE_NAME, MONGO_URL
 from tests.helpers import unique_user
+from tests.test_chat import expect_closed, setup_chat, socket, token_of
 
 
 @pytest.fixture
@@ -159,3 +160,45 @@ def test_bans_and_unbans_are_logged(client, admin, database):
     assert [e["action"] for e in entries] == ["ban_user", "unban_user"]
     assert entries[0]["admin_id"] == admin["id"]
     assert entries[0]["reason"] == "Posting scam listings"
+
+
+
+
+def user_id_of(client, headers):
+    return client.get("/me/profile", headers=headers).json()["id"]
+
+
+def test_banning_closes_an_open_chat(client, admin):
+    chat = setup_chat(client)
+    claimant_id = user_id_of(client, chat["claimant"])
+
+    with socket(client, chat["item_id"], token_of(chat["claimant"])) as ws:
+        assert ws.receive_json() == {"type": "ready"}
+
+        ban(client, admin, claimant_id)
+
+        expect_closed(ws)
+
+
+def test_logging_out_everywhere_closes_an_open_chat(client):
+    chat = setup_chat(client)
+
+    with socket(client, chat["item_id"], token_of(chat["owner"])) as ws:
+        assert ws.receive_json() == {"type": "ready"}
+
+        client.post("/auth/logout-all", headers=chat["owner"])
+
+        expect_closed(ws)
+
+
+def test_a_token_revoked_while_joining_never_gets_ready(client, monkeypatch):
+    chat = setup_chat(client)
+    answers = iter([user_id_of(client, chat["owner"]), None])
+
+    async def valid_once(token):
+        return next(answers)
+
+    monkeypatch.setattr("app.utils.chat_socket.authenticate", valid_once)
+
+    with socket(client, chat["item_id"], token_of(chat["owner"])) as ws:
+        expect_closed(ws)

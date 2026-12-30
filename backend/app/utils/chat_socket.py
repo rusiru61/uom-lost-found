@@ -6,16 +6,15 @@ from fastapi import WebSocket, WebSocketDisconnect
 from app.config import CORS_ORIGINS
 from app.exceptions import AppError
 from app.utils.auth import authenticate
-from app.utils.chat_manager import chat_manager
+from app.utils.chat_manager import CLOSE_NOT_ALLOWED, chat_manager
 
 AUTH_TIMEOUT_SECONDS = 5
-CLOSE_NOT_ALLOWED = 4401
 
 
 async def _authenticate(
     websocket: WebSocket, check: Callable[[str], Awaitable[object]]
-) -> str | None:
-    """Returns the user id if this socket may join, otherwise None."""
+) -> tuple[str, str] | None:
+    """Returns (user id, token) if this socket may join, otherwise None."""
     origin = websocket.headers.get("origin")
     if origin and origin not in CORS_ORIGINS:
         return None
@@ -30,7 +29,8 @@ async def _authenticate(
     if not isinstance(first, dict) or first.get("type") != "auth":
         return None
 
-    user_id = await authenticate(str(first.get("token", "")))
+    token = str(first.get("token", ""))
+    user_id = await authenticate(token)
     if not user_id:
         return None
 
@@ -39,7 +39,7 @@ async def _authenticate(
     except AppError:
         return None
 
-    return user_id
+    return user_id, token
 
 
 async def serve_chat_socket(
@@ -50,16 +50,22 @@ async def serve_chat_socket(
     """Run one chat connection. `check(user_id)` raises if that user may not join."""
     await websocket.accept()
 
-    user_id = await _authenticate(websocket, check)
-    if user_id is None:
+    identity = await _authenticate(websocket, check)
+    if identity is None:
         try:
             await websocket.close(code=CLOSE_NOT_ALLOWED)
         except Exception:
             pass
         return
 
+    user_id, token = identity
     await chat_manager.join(room, websocket, user_id)
     try:
+        # A ban or password reset may have landed between the check and the join
+        if await authenticate(token) is None:
+            await websocket.close(code=CLOSE_NOT_ALLOWED)
+            return
+
         await websocket.send_json({"type": "ready"})
         while True:
             # The only thing clients send is a periodic "ping" that keeps

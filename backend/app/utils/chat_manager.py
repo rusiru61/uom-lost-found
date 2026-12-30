@@ -11,6 +11,7 @@ CHANNEL = "uom:chat"
 PRESENCE_PREFIX = "uom:presence:"
 PRESENCE_TTL_SECONDS = 3600
 RETRY_SECONDS = 2
+CLOSE_NOT_ALLOWED = 4401
 
 
 class ChatManager:
@@ -76,7 +77,10 @@ class ChatManager:
                         continue
                     try:
                         envelope = json.loads(message["data"])
-                        await self._deliver(envelope["room"], envelope["payload"])
+                        if "disconnect" in envelope:
+                            await self._close_user(envelope["disconnect"])
+                        else:
+                            await self._deliver(envelope["room"], envelope["payload"])
                     except (ValueError, KeyError):
                         logger.warning("Ignoring a malformed chat message from Redis")
             except asyncio.CancelledError:
@@ -156,6 +160,27 @@ class ChatManager:
                 logger.warning("Redis publish failed; delivering on this server only", exc_info=True)
 
         await self._deliver(room, payload)
+
+    async def disconnect_user(self, user_id: str) -> None:
+        """Close every chat connection this person has, on every server copy."""
+        if self._redis:
+            try:
+                await self._redis.publish(CHANNEL, json.dumps({"disconnect": user_id}))
+                return
+            except Exception:
+                logger.warning("Redis publish failed; disconnecting on this server only", exc_info=True)
+
+        await self._close_user(user_id)
+
+    async def _close_user(self, user_id: str) -> None:
+        for socket, (room, member) in list(self._members.items()):
+            if member != user_id:
+                continue
+            self._drop(room, socket)  # nothing more gets delivered to it
+            try:
+                await socket.close(code=CLOSE_NOT_ALLOWED)
+            except Exception:
+                pass
 
     async def _deliver(self, room: str, payload: dict) -> None:
         for socket, _ in list(self._rooms.get(room, [])):
