@@ -6,6 +6,7 @@ from pymongo.errors import DuplicateKeyError
 from app.db.database import db
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.report import ReportCreate, ReportStatus, ReportTarget
+from app.services import admin_log
 from app.services.items import get_item_or_404
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
@@ -140,6 +141,7 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "title": item["title"],
                     "image_url": item.get("image_url"),
                     "item_status": item["status"],
+                    "owner_id": item["created_by"],
                 }
         elif doc["target_type"] == ReportTarget.LISTING.value:
             listing = listings.get(doc["target_id"])
@@ -148,11 +150,12 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "title": listing["title"],
                     "image_url": listing.get("image_url"),
                     "item_status": listing["status"],
+                    "owner_id": listing["seller_id"],
                 }
         else:
             comment = comments.get(doc["target_id"])
             if comment:
-                target = {"text": comment["message"]}
+                target = {"text": comment["message"], "owner_id": comment["user_id"]}
 
         reporter = reporters.get(doc["reporter_id"])
 
@@ -174,23 +177,25 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
     return build_page(rows, page=page, page_size=page_size, total=total)
 
 
-async def dismiss_report(report_id: str) -> dict:
+async def dismiss_report(report_id: str, admin_id: str) -> dict:
     report = await db.reports.find_one({"_id": parse_object_id(report_id, "Report")})
 
     if not report:
         raise NotFoundError("Report not found")
-    if report["status"] != ReportStatus.OPEN.value:
-        raise BadRequestError("This report was already handled.")
-
-    await db.reports.update_one(
-        {"_id": report["_id"]},
+    # The status condition lets only one of two admins handle a report
+    result = await db.reports.update_one(
+        {"_id": report["_id"], "status": ReportStatus.OPEN.value},
         {"$set": {"status": ReportStatus.DISMISSED.value}},
     )
+    if not result.modified_count:
+        raise BadRequestError("This report was already handled.")
+
+    await admin_log.record(admin_id, "dismiss_report", "report", report_id)
 
     return {"message": "Report dismissed"}
 
 
-async def remove_comment(comment_id: str) -> dict:
+async def remove_comment(comment_id: str, admin_id: str) -> dict:
     comment = await db.comments.find_one(
         {"_id": parse_object_id(comment_id, "Comment")}
     )
@@ -205,6 +210,10 @@ async def remove_comment(comment_id: str) -> dict:
             "status": ReportStatus.OPEN.value,
         },
         {"$set": {"status": ReportStatus.ACTIONED.value}},
+    )
+    # No label: the log shouldn't keep a copy of what was removed
+    await admin_log.record(
+        admin_id, "remove_comment", "comment", comment_id, owner_id=comment["user_id"]
     )
 
     return {"message": "Comment removed"}

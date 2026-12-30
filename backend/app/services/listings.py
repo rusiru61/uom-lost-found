@@ -4,6 +4,7 @@ from bson import ObjectId
 from fastapi import UploadFile
 
 from app.db.database import db
+from app.services import admin_log
 from app.exceptions import ForbiddenError, NotFoundError
 from app.schemas.item import Location
 from app.schemas.listing import (
@@ -203,8 +204,17 @@ async def delete_listing(listing_id: str, user_id: str) -> dict:
     return {"message": "Listing deleted successfully"}
 
 
-async def admin_delete_listing(listing_id: str) -> dict:
-    await _purge_listing(await get_listing_or_404(listing_id))
+async def admin_delete_listing(listing_id: str, admin_id: str) -> dict:
+    listing = await get_listing_or_404(listing_id)
+    await _purge_listing(listing)
+    await admin_log.record(
+        admin_id,
+        "remove_listing",
+        "listing",
+        listing_id,
+        owner_id=listing["seller_id"],
+        label=listing["title"],
+    )
     return {"message": "Listing removed"}
 
 

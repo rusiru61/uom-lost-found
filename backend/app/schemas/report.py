@@ -35,6 +35,8 @@ class ReportTargetPreview(BaseModel):
     text: str | None = None
     image_url: str | None = None
     item_status: str | None = None
+    # Who posted it, so an admin can ban them from the report
+    owner_id: str | None = None
 
 
 class AdminReport(BaseModel):

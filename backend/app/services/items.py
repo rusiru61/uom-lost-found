@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 from fastapi import BackgroundTasks, UploadFile
 
 from app.db.database import db
+from app.services import admin_log
 from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.item import ItemCreate, ItemSort, ItemStatus, ItemUpdate, Location
 from app.utils.cloudinary import upload_image
@@ -156,9 +157,17 @@ async def delete_item(item_id: str, user_id: str) -> dict:
     return {"message": "Item deleted successfully"}
 
 
-async def admin_delete_item(item_id: str) -> dict:
+async def admin_delete_item(item_id: str, admin_id: str) -> dict:
     item = await get_item_or_404(item_id)
     await _purge_item(item)
+    await admin_log.record(
+        admin_id,
+        "remove_item",
+        "item",
+        item_id,
+        owner_id=item["created_by"],
+        label=item["title"],
+    )
 
     return {"message": "Item removed"}
 
