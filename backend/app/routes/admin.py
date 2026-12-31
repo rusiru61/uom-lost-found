@@ -82,3 +82,8 @@ async def restore_content(
     target_type: ReportTarget, target_id: str, admin_id: str = Depends(require_admin)
 ):
     return await moderation_service.restore_content(target_type, target_id, admin_id)
+
+
+@router.delete("/messages/{message_id}")
+async def remove_message(message_id: str, admin_id: str = Depends(require_admin)):
+    return await report_service.remove_message(message_id, admin_id)

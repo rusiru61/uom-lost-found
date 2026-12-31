@@ -35,6 +35,7 @@ export function useChat(adapter) {
   const [connection, setConnection] = useState("connecting"); // connecting | live | offline | closed
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [suspended, setSuspended] = useState(false);
 
   // 1. Load the latest messages. A 403/404 means this person isn't in the chat.
   useEffect(() => {
@@ -46,6 +47,7 @@ export function useChat(adapter) {
         if (cancelled) return;
         setMessages(page.messages);
         setHasMore(page.has_more);
+        setSuspended(Boolean(page.other_suspended));
         setAccess("allowed");
         // Opening a chat marks it as read, so the navbar can drop its unread dot
         window.dispatchEvent(new Event("chat-read"));
@@ -73,7 +75,10 @@ export function useChat(adapter) {
 
         adapter
           .load()
-          .then((page) => setMessages((list) => mergeMessages(list, page.messages)))
+          .then((page) => {
+            setMessages((list) => mergeMessages(list, page.messages));
+            setSuspended(Boolean(page.other_suspended));
+          })
           .catch(() => {});
       }, pollMs);
 
@@ -160,8 +165,19 @@ export function useChat(adapter) {
   }, [access, adapter, token, polling]);
 
   async function send(text) {
-    const message = await adapter.send(text);
-    setMessages((list) => mergeMessages(list, [message]));
+    try {
+      const message = await adapter.send(text);
+      setMessages((list) => mergeMessages(list, [message]));
+    } catch (err) {
+      // They may have been suspended while this chat was open
+      if (err.response?.status === 403) {
+        adapter
+          .load()
+          .then((page) => setSuspended(Boolean(page.other_suspended)))
+          .catch(() => {});
+      }
+      throw err;
+    }
   }
 
   async function loadOlder() {
@@ -191,5 +207,6 @@ export function useChat(adapter) {
     send,
     loadOlder,
     reload,
+    suspended,
   };
 }

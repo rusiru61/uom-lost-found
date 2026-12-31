@@ -7,6 +7,7 @@ import {
   dismissReport,
   removeItem,
   restoreContent,
+  removeMessage,
 } from "../api/admin";
 import { renderWithProviders } from "../test/render";
 import ReportRow from "./ReportRow";
@@ -18,6 +19,7 @@ vi.mock("../api/admin", () => ({
   removeListing: vi.fn(),
   restoreContent: vi.fn(),
   banUser: vi.fn(),
+  removeMessage: vi.fn(),
 }));
 
 const report = {
@@ -111,5 +113,25 @@ describe("ReportRow", () => {
     await user.click(screen.getByRole("button", { name: "Confirm ban" }));
 
     expect(banUser).toHaveBeenCalledWith("u9", "Scam posts");
+  });
+
+  it("removes a reported chat message without linking to the chat", async () => {
+    removeMessage.mockResolvedValue({});
+    const user = userEvent.setup();
+    const reported = {
+      ...report,
+      target_type: "message",
+      target_id: "m1",
+      target: { text: "Pay me first", owner_id: "u9" },
+    };
+    renderWithProviders(<ReportRow report={reported} onChanged={() => {}} />);
+
+    expect(screen.getByText("Pay me first")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Remove message" }));
+    await user.click(screen.getByRole("button", { name: "Yes, remove" }));
+
+    expect(removeMessage).toHaveBeenCalledWith("m1");
   });
 });

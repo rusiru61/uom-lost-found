@@ -65,3 +65,8 @@ export async function getActions(page) {
   });
   return response.data;
 }
+
+export async function removeMessage(messageId) {
+  const response = await api.delete(`/admin/messages/${messageId}`);
+  return response.data;
+}

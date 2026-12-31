@@ -8,11 +8,11 @@ import { Field, Select, Textarea } from "./ui/Field";
 import { useToast } from "./ui/Toast";
 
 /** `send` receives { reason, details } and returns a promise. */
-function ReportButton({ send, label = "Report" }) {
+function ReportButton({ send, label = "Report", startOpen = false, onCancel, note }) {
   const toast = useToast();
   const id = useId();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [reason, setReason] = useState(REPORT_REASONS[0].value);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +55,7 @@ function ReportButton({ send, label = "Report" }) {
       onSubmit={submit}
       className="mt-2 space-y-3 rounded-2xl border border-line bg-white p-4"
     >
+      {note && <p className="text-xs text-muted">{note}</p>}
       <Field label="Reason" htmlFor={`${id}-reason`}>
         <Select
           id={`${id}-reason`}
@@ -83,7 +84,12 @@ function ReportButton({ send, label = "Report" }) {
         <Button type="submit" size="sm" disabled={busy}>
           {busy ? "Sending..." : "Send report"}
         </Button>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => setOpen(false)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => (onCancel ? onCancel() : setOpen(false))}
+        >
           Cancel
         </Button>
       </div>

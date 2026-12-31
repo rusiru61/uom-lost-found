@@ -6,7 +6,10 @@ from app.db.database import db
 from app.schemas.chat import MessageCreate
 from app.services import notifications
 from app.services.handover import get_participants
+from app.services.visibility import is_banned
+from app.exceptions import ForbiddenError
 from app.utils.chat_manager import chat_manager
+from app.utils.messages import message_content
 from app.utils.object_id import parse_object_id
 
 # The other person is emailed only at the start of a burst of messages
@@ -22,7 +25,7 @@ def _map_message(doc: dict) -> dict:
         "id": str(doc["_id"]),
         "item_id": doc["item_id"],
         "sender_id": doc["sender_id"],
-        "text": doc["text"],
+        **message_content(doc),
         "created_at": created.isoformat(),
     }
 
@@ -35,6 +38,8 @@ async def send_message(
 ) -> dict:
     parties = await get_participants(item_id, user_id)
     other_id = parties["other_id"]
+    if await is_banned(other_id):
+        raise ForbiddenError("This account is suspended.")
     now = datetime.now(UTC)
 
     other_online = await chat_manager.is_online(item_id, other_id)
@@ -73,7 +78,7 @@ async def send_message(
 async def list_messages(
     item_id: str, user_id: str, *, before: str | None, limit: int
 ) -> dict:
-    await get_participants(item_id, user_id)
+    parties = await get_participants(item_id, user_id)
 
     query: dict = {"item_id": item_id}
     if before:
@@ -90,4 +95,8 @@ async def list_messages(
     docs = docs[:limit]
     docs.reverse()
 
-    return {"messages": [_map_message(doc) for doc in docs], "has_more": has_more}
+    return {
+        "messages": [_map_message(doc) for doc in docs],
+        "has_more": has_more,
+        "other_suspended": await is_banned(parties["other_id"]),
+    }
