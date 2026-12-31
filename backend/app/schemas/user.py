@@ -30,6 +30,7 @@ class ProfileUpdate(BaseModel):
     name: Name
     phone: str | None = None
     email_notifications: bool | None = None
+    read_receipts: bool | None = None
 
     @field_validator("phone")
     @classmethod
@@ -50,6 +51,7 @@ class ProfileResponse(BaseModel):
     email: str
     phone: str | None = None
     email_notifications: bool = True
+    read_receipts: bool = True
     is_admin: bool = False
 
 

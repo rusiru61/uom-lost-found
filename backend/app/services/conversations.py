@@ -13,6 +13,7 @@ from app.services import notifications
 from app.services.listings import get_listing_or_404
 from app.utils.chat_manager import chat_manager
 from app.utils.messages import message_content
+from app.utils.receipts import other_read_id
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.utils.time import as_utc, to_iso
@@ -158,9 +159,6 @@ async def _store_and_push(
         "last_message_text": text[:PREVIEW_LENGTH],
         f"read_at.{sender_id}": now,
     }
-    if other_online:
-        # They have the chat open, so they're reading it right now
-        changes[f"read_at.{other_id}"] = now
 
     await db.conversations.update_one({"_id": conversation["_id"]}, {"$set": changes})
 
@@ -260,13 +258,6 @@ async def list_messages(
         .to_list(length=limit + 1)
     )
 
-    # Opening the chat (not scrolling back through history) counts as reading it
-    if not before:
-        await db.conversations.update_one(
-            {"_id": conversation["_id"]},
-            {"$set": {f"read_at.{user_id}": datetime.now(UTC)}},
-        )
-
     has_more = len(docs) > limit
     docs = docs[:limit]
     docs.reverse()
@@ -281,6 +272,9 @@ async def list_messages(
         "messages": [_map_message(doc) for doc in docs],
         "has_more": has_more,
         "other_suspended": await is_banned(other_id),
+        "other_read_id": await other_read_id(
+            room_key(conversation_id), user_id, other_id
+        ),
     }
 
 

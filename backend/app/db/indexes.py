@@ -177,6 +177,10 @@ async def create_indexes():
     )
     await db.items.create_index([("occurred_on", -1)], name="item_date_index")
 
+    await db.read_receipts.create_index(
+        [("room", 1), ("user_id", 1)], unique=True, name="one_receipt_per_reader"
+    )
+
     await db.sessions.create_index("token_hash", unique=True)
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)
     await db.sessions.create_index("family_id")

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
+import { useMarkSeen } from "../hooks/useMarkSeen";
 import { getErrorMessage } from "../lib/errors";
 import { formatDateTime } from "../lib/format";
 import MessageMenu from "./MessageMenu";
@@ -32,6 +33,8 @@ function ChatBox({ chat, title = "Chat" }) {
     loadOlder,
     reload,
     suspended,
+    otherReadId,
+    markRead,
   } = chat;
 
   const [text, setText] = useState("");
@@ -39,6 +42,12 @@ function ChatBox({ chat, title = "Chat" }) {
   const boxRef = useRef(null);
 
   const lastId = messages.length ? messages[messages.length - 1].id : null;
+  const lastMine = messages.findLast((m) => m.sender_id === userId);
+  const lastTheirs = messages.findLast((m) => m.sender_id !== userId);
+  // Ids are creation-ordered, so "read up to here" is a simple comparison
+  const seenId = lastMine && otherReadId >= lastMine.id ? lastMine.id : null;
+
+  useMarkSeen(boxRef, lastTheirs?.id, markRead);
 
   // Jump to the newest message when one arrives (not when loading older ones)
   useEffect(() => {
@@ -152,6 +161,9 @@ function ChatBox({ chat, title = "Chat" }) {
                     </p>
                   </div>
                   {!m.removed && <MessageMenu message={m} mine={mine} />}
+                  {m.id === seenId && (
+                    <p className="w-full text-right text-[11px] text-muted">Seen</p>
+                  )}
                 </li>
               );
             })}

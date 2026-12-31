@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import { refreshAccessToken } from "../api/client";
@@ -24,7 +24,7 @@ function mergeMessages(current, incoming) {
  * Build it with useMemo so it stays the same object between renders.
  */
 export function useChat(adapter) {
-  const { token } = useAuth();
+  const { token, userId } = useAuth();
   // Some free hosts block WebSockets. Setting VITE_CHAT_TRANSPORT=polling makes the
   // chat check for new messages every few seconds instead of keeping a live connection.
   const polling = import.meta.env.VITE_CHAT_TRANSPORT === "polling";
@@ -36,6 +36,7 @@ export function useChat(adapter) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [suspended, setSuspended] = useState(false);
+  const [otherReadId, setOtherReadId] = useState(null);
 
   // 1. Load the latest messages. A 403/404 means this person isn't in the chat.
   useEffect(() => {
@@ -48,9 +49,8 @@ export function useChat(adapter) {
         setMessages(page.messages);
         setHasMore(page.has_more);
         setSuspended(Boolean(page.other_suspended));
+        setOtherReadId(page.other_read_id ?? null);
         setAccess("allowed");
-        // Opening a chat marks it as read, so the navbar can drop its unread dot
-        window.dispatchEvent(new Event("chat-read"));
       })
       .catch((err) => {
         if (cancelled) return;
@@ -78,6 +78,7 @@ export function useChat(adapter) {
           .then((page) => {
             setMessages((list) => mergeMessages(list, page.messages));
             setSuspended(Boolean(page.other_suspended));
+            setOtherReadId(page.other_read_id ?? null);
           })
           .catch(() => {});
       }, pollMs);
@@ -113,10 +114,13 @@ export function useChat(adapter) {
           attempts = 0;
           setConnection("live");
 
-          // Catch up on anything sent while we were disconnected
+          // Catch up on anything sent or read while we were disconnected
           adapter
             .load()
-            .then((page) => setMessages((list) => mergeMessages(list, page.messages)))
+            .then((page) => {
+              setMessages((list) => mergeMessages(list, page.messages));
+              setOtherReadId(page.other_read_id ?? null);
+            })
             .catch(() => {});
 
           heartbeat = setInterval(() => {
@@ -124,6 +128,8 @@ export function useChat(adapter) {
           }, HEARTBEAT_MS);
         } else if (data.type === "message") {
           setMessages((list) => mergeMessages(list, [data.message]));
+        } else if (data.type === "read" && data.reader_id !== userId) {
+          setOtherReadId(data.message_id);
         }
       };
 
@@ -162,7 +168,17 @@ export function useChat(adapter) {
       clearTimeout(retryTimer);
       socket?.close();
     };
-  }, [access, adapter, token, polling]);
+  }, [access, adapter, token, polling, userId]);
+
+  const markRead = useCallback(
+    async (messageId) => {
+      if (!adapter.markRead) return;
+      await adapter.markRead(messageId);
+      // Lets the navbar drop its unread dot
+      window.dispatchEvent(new Event("chat-read"));
+    },
+    [adapter]
+  );
 
   async function send(text) {
     try {
@@ -208,5 +224,7 @@ export function useChat(adapter) {
     loadOlder,
     reload,
     suspended,
+    otherReadId,
+    markRead,
   };
 }

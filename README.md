@@ -29,6 +29,7 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 - **Handover:** after approval, the finder and claimant see each other's contact details, and nobody else does
 - **Live chat** between the finder and claimant
 - **Saved searches and alerts:** save a search and get an in-app alert, plus an email or push notification, when a matching item is posted
+- Read receipts in both chats ("Seen"), which you can switch off
 
 **Marketplace**
 - Listings with price (or free), condition, category, photo, search and filters; mark as sold or available

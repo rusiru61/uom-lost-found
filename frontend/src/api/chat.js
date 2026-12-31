@@ -24,6 +24,8 @@ export function itemChatAdapter(itemId) {
     load: (before = null) => getChat(itemId, before),
     send: (text) => sendChatMessage(itemId, text),
     open: () => openChatSocket(itemId),
+    markRead: (messageId) =>
+      api.post(`/receipts/items/${itemId}`, { message_id: messageId }),
   };
 }
 
