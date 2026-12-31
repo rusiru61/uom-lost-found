@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const API = "http://127.0.0.1:8100";
+const API = "http://127.0.0.1:8200";
 const WEB = "http://127.0.0.1:4173";
 
 // Everything the test backend needs. TESTING turns off rate limits and sends no real email.
@@ -14,7 +14,9 @@ const backendEnv = {
   FRONTEND_URL: WEB,
   REQUIRE_EMAIL_VERIFICATION: "false",
   ALLOWED_EMAIL_DOMAINS: "",
-  ADMIN_EMAILS: "",
+  ADMIN_EMAILS: "e2e.admin@example.com",
+  // Test accounts are seconds old, so let their reports count
+  REPORT_MIN_ACCOUNT_DAYS: "0",
   REDIS_URL: "",
   // In CI there is no backend/.env, so the database address comes from here
   ...(process.env.E2E_MONGO_URL ? { MONGO_URL: process.env.E2E_MONGO_URL } : {}),
@@ -36,7 +38,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `${process.env.E2E_PYTHON || "python"} -m uvicorn app.main:app --host 127.0.0.1 --port 8100`,
+      command: `${process.env.E2E_PYTHON || "python"} -m uvicorn app.main:app --host 127.0.0.1 --port 8200`,
       cwd: "../backend",
       url: `${API}/`,
       timeout: 120_000,

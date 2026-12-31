@@ -37,7 +37,7 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 **Accounts and safety**
 - Email verification and password reset (single-use, expiring links), with an optional university-domain restriction
 - Short-lived logins that renew themselves, and "log out of all devices"; resetting a password ends every login
-- Report items, comments and listings, with an admin queue to dismiss or remove content
+- Report items, comments and listings. Enough reports hide content until an admin checks it, and admins can restore, remove, ban and unban, with a log of what they did
 - Notifications by email and browser push, each with opt-outs; nothing private is ever in a notification
 - Per-user rate limiting and content checks on uploaded files
 
@@ -188,6 +188,8 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 | `REQUIRE_EMAIL_VERIFICATION` | `true` to require verified email before login |
 | `ALLOWED_EMAIL_DOMAINS` | Comma-separated domains allowed to register; empty allows all |
 | `ADMIN_EMAILS` | Comma-separated admin accounts |
+| `REPORT_HIDE_THRESHOLD` | Reporters needed to hide content (default 3) |
+| `REPORT_MIN_ACCOUNT_DAYS` | Reports from newer accounts don't count towards hiding (default 3) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Lifetime of a login token (15 recommended) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | How long a login can renew itself (default 30) |
 | `REFRESH_REUSE_GRACE_SECONDS` | Grace for a retried renewal after a lost response (default 20) |
@@ -206,9 +208,9 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 ## Tests and CI
 
 ```bash
-cd backend && pytest -q     # 236 tests (needs MongoDB; uses its own test database)
-cd frontend && npm test     # 213 tests
-cd e2e && npm test          # 7 browser tests against a real backend and database
+cd backend && pytest -q     # 281 tests (needs MongoDB; uses its own test database)
+cd frontend && npm test     # 233 tests
+cd e2e && npm test          # 9 browser tests against a real backend and database
 ```
 
 GitHub Actions runs, on every pull request: the backend tests against a real MongoDB, the frontend lint, tests and build, a Docker build of both images, and the Playwright tests. `main` requires the checks to pass.
@@ -222,7 +224,8 @@ GitHub Actions runs, on every pull request: the backend tests against a real Mon
 - Push notifications need HTTPS and a server key pair. On iPhone they work only after the site is added to the Home Screen. Desktop browsers must be running.
 - Email depends on a verified sender; mail from a plain Gmail address may land in spam.
 - No typing indicators or read receipts, and unread counts refresh when you change pages.
-- Moderation is report, dismiss and remove. There are no user bans or automatic hiding after several reports.
+- Automatic hiding can still be abused by several older accounts acting together; an admin has to restore the content. A banned person can sign up again with another email.
+- Someone already chatting with a banned user can still send messages but gets no reply.
 - Borrowing and lending items, English-only text (no Sinhala or Tamil), and a formal accessibility audit are not done.
 - No Content-Security-Policy yet: it needs careful testing with the wake-up frame, images and the API.
 

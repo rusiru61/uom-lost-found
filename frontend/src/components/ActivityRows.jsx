@@ -27,6 +27,7 @@ export function MyItemRow({ item }) {
         <span className="block truncate font-semibold">{item.title}</span>
         <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
           <Badge status={item.status} />
+          {item.hidden && <Badge status="pending">Hidden</Badge>}
           <span className="flex items-center gap-1">
             <MapPin size={12} />
             {item.location}
@@ -84,6 +85,7 @@ export function MyListingRow({ listing }) {
         </span>
       </span>
 
+      {listing.hidden && <Badge status="pending">Hidden</Badge>}
       <Badge status={sold ? "sold" : "active"}>{sold ? "Sold" : "Available"}</Badge>
     </Link>
   );
