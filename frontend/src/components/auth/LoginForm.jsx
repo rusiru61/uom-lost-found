@@ -44,8 +44,10 @@ function LoginForm({ active, onSwitch }) {
       toast.success("Welcome back");
       navigate(location.state?.from?.pathname || "/browse", { replace: true });
     } catch (err) {
-      setUnverified(err.response?.status === 403);
-      setError(getErrorMessage(err, "Login failed. Check your email and password."));
+      const message = getErrorMessage(err, "Login failed. Check your email and password.");
+      // A suspended account also gets a 403, and a new link wouldn't help it
+      setUnverified(err.response?.status === 403 && message.startsWith("Verify your email"));
+      setError(message);
     } finally {
       setLoading(false);
     }

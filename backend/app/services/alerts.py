@@ -5,6 +5,7 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
 from app.db.database import db
+from app.services.visibility import VISIBLE
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.alerts import SavedSearchCreate
 from app.services import notifications
@@ -178,7 +179,7 @@ async def list_alerts(user_id: str, *, page: int, page_size: int):
     # One query for every item on this page
     item_ids = [ObjectId(doc["item_id"]) for doc in docs]
     items = (
-        {str(i["_id"]): i async for i in db.items.find({"_id": {"$in": item_ids}})}
+        {str(i["_id"]): i async for i in db.items.find({"_id": {"$in": item_ids}, **VISIBLE})}
         if item_ids
         else {}
     )

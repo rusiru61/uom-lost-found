@@ -20,6 +20,7 @@ import Skeleton from "../components/ui/Skeleton";
 import OwnerActions from "../components/OwnerActions";
 import { useAuth } from "../context/AuthContext";
 import HandoverCard from "../components/HandoverCard";
+import HiddenNotice from "../components/HiddenNotice";
 import ChatPanel from "../components/ChatPanel";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { optimizedImage } from "../lib/images";
@@ -138,6 +139,7 @@ function ItemDetails() {
         </div>
 
         <div className="rounded-card border border-line bg-white p-6 md:p-8">
+          {item.hidden && <HiddenNotice />}
           <Badge status={item.status} />
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight md:text-4xl">

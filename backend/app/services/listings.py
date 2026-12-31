@@ -4,6 +4,8 @@ from bson import ObjectId
 from fastapi import UploadFile
 
 from app.db.database import db
+from app.services import admin_log
+from app.services.visibility import VISIBLE, ensure_listing_visible, is_hidden
 from app.exceptions import ForbiddenError, NotFoundError
 from app.schemas.item import Location
 from app.schemas.listing import (
@@ -39,6 +41,7 @@ def _map_listing(doc: dict, seller_name: str | None) -> dict:
         "image_url": doc.get("image_url"),
         "seller_id": doc["seller_id"],
         "seller_name": seller_name,
+        "hidden": is_hidden(doc),
         "created_at": to_iso(doc["created_at"]),
     }
 
@@ -113,7 +116,9 @@ async def list_listings(
     if max_price is not None:
         query["price"] = {"$lte": max_price}
     if seller_id:
-        query["seller_id"] = seller_id
+        query["seller_id"] = seller_id  # their own page shows hidden ones too
+    else:
+        query.update(VISIBLE)
     if search:
         query["$text"] = {"$search": search}
 
@@ -140,8 +145,9 @@ async def list_listings(
     )
 
 
-async def get_listing(listing_id: str) -> dict:
+async def get_listing(listing_id: str, viewer_id: str | None = None) -> dict:
     doc = await get_listing_or_404(listing_id)
+    await ensure_listing_visible(doc, viewer_id)
     names = await _seller_names([doc])
     return _map_listing(doc, names.get(doc["seller_id"]))
 
@@ -152,6 +158,8 @@ async def update_listing(listing_id: str, data: ListingUpdate, user_id: str) -> 
     await db.listings.update_one(
         {"_id": doc["_id"]},
         {
+            # Edited content is new content: reports can hide it again
+            "$unset": {"report_cleared": ""},
             "$set": {
                 "title": data.title,
                 "description": data.description,
@@ -203,8 +211,17 @@ async def delete_listing(listing_id: str, user_id: str) -> dict:
     return {"message": "Listing deleted successfully"}
 
 
-async def admin_delete_listing(listing_id: str) -> dict:
-    await _purge_listing(await get_listing_or_404(listing_id))
+async def admin_delete_listing(listing_id: str, admin_id: str) -> dict:
+    listing = await get_listing_or_404(listing_id)
+    await _purge_listing(listing)
+    await admin_log.record(
+        admin_id,
+        "remove_listing",
+        "listing",
+        listing_id,
+        owner_id=listing["seller_id"],
+        label=listing["title"],
+    )
     return {"message": "Listing removed"}
 
 
@@ -214,7 +231,8 @@ async def set_listing_image(listing_id: str, file: UploadFile, user_id: str) -> 
     image_url = await upload_image(file)
 
     await db.listings.update_one(
-        {"_id": doc["_id"]}, {"$set": {"image_url": image_url}}
+        {"_id": doc["_id"]},
+        {"$set": {"image_url": image_url}, "$unset": {"report_cleared": ""}},
     )
 
     return {"message": "Image uploaded successfully", "image_url": image_url}

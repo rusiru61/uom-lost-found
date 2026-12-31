@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-export const API = process.env.E2E_API_URL || "http://127.0.0.1:8100";
+export const API = process.env.E2E_API_URL || "http://127.0.0.1:8200";
 
 let counter = 0;
 

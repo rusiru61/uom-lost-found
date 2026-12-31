@@ -7,6 +7,7 @@ from app.utils.mail_templates import (
     claim_approved_email,
     claim_received_email,
     claim_rejected_email,
+    content_hidden_email,
     saved_search_match_email,
 )
 from app.utils.mailer import send_email
@@ -25,7 +26,11 @@ async def _notify(user_id: str, build) -> None:
     try:
         user = await db.users.find_one({"_id": parse_object_id(user_id, "User")})
 
-        if not user or not user.get("email_notifications", True):
+        if (
+            not user
+            or user.get("banned")
+            or not user.get("email_notifications", True)
+        ):
             return
 
         subject, html, text = build(user["name"])
@@ -103,3 +108,26 @@ async def notify_saved_search_match(
     await push.notify_user(
         user_id, "New match for your saved search", item_title, f"/items/{item_id}"
     )
+
+
+async def notify_content_hidden(target_type: str, target_id: str) -> None:
+    """Tell the author, without saying who reported it or what they wrote."""
+    collection = {"item": db.items, "listing": db.listings, "comment": db.comments}
+    doc = await collection[target_type].find_one(
+        {"_id": parse_object_id(target_id, "Content")}
+    )
+    if not doc:
+        return
+
+    if target_type == "item":
+        owner_id, what, path = doc["created_by"], doc["title"], f"/items/{target_id}"
+    elif target_type == "listing":
+        owner_id, what, path = doc["seller_id"], doc["title"], f"/marketplace/{target_id}"
+    else:
+        owner_id, what, path = doc["user_id"], "your comment", f"/items/{doc['item_id']}"
+
+    await _notify(
+        owner_id,
+        lambda name: content_hidden_email(name, what, f"{FRONTEND_URL}{path}"),
+    )
+    await push.notify_user(owner_id, "Hidden while we check it", what, path)

@@ -11,6 +11,10 @@ class FakeSocket:
     def __init__(self, broken=False):
         self.sent = []
         self.broken = broken
+        self.closed_with = None
+
+    async def close(self, code=1000):
+        self.closed_with = code
 
     async def send_json(self, payload):
         if self.broken:
@@ -152,5 +156,43 @@ def test_if_redis_stops_working_joining_and_presence_still_work_locally():
         finally:
             server.connected = True
             await manager.stop()
+
+    asyncio.run(scenario())
+
+
+
+
+def test_disconnecting_a_user_closes_only_their_sockets():
+    async def scenario():
+        manager = ChatManager()
+        alice, bob = FakeSocket(), FakeSocket()
+        await manager.join("room", alice, "alice")
+        await manager.join("room", bob, "bob")
+
+        await manager.disconnect_user("alice")
+        await manager.broadcast("room", {"text": "hi"})
+
+        assert alice.closed_with == 4401
+        assert alice.sent == []
+        assert bob.closed_with is None
+        assert bob.sent == [{"text": "hi"}]
+
+    asyncio.run(scenario())
+
+
+def test_disconnecting_reaches_sockets_on_another_server():
+    async def scenario():
+        server = FakeServer()
+        first, second = await start_copy(server), await start_copy(server)
+        try:
+            socket = FakeSocket()
+            await first.join("room", socket, "alice")
+
+            await second.disconnect_user("alice")
+
+            await eventually(lambda: socket.closed_with == 4401)
+        finally:
+            await first.stop()
+            await second.stop()
 
     asyncio.run(scenario())

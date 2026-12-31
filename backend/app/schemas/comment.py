@@ -15,3 +15,4 @@ class CommentResponse(BaseModel):
     user_id: str
     message: str
     created_at: str
+    hidden: bool = False

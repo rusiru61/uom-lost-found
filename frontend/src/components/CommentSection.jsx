@@ -139,6 +139,11 @@ function CommentSection({ itemId }) {
             <ul className="space-y-3">
               {comments.map((c) => (
                 <li key={c.id} className="rounded-2xl bg-cream px-4 py-3">
+                  {c.hidden && (
+                    <p className="mb-1 text-xs font-semibold text-amber-700">
+                      Hidden from others while an admin checks it
+                    </p>
+                  )}
                   <p className="whitespace-pre-line text-sm">{c.message}</p>
                   <p className="mt-1.5 text-xs text-muted">
                     {formatDateTime(c.created_at)}

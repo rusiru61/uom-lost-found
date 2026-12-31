@@ -22,6 +22,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { conditionLabel, formatDate, formatPrice } from "../lib/format";
 import { optimizedImage } from "../lib/images";
 import ContactSeller from "../components/ContactSeller";
+import HiddenNotice from "../components/HiddenNotice";
 
 function DetailRow({ icon: Icon, children }) {
   return (
@@ -135,6 +136,7 @@ function ListingDetails() {
         </div>
 
         <div className="rounded-card border border-line bg-white p-6 md:p-8">
+          {listing.hidden && <HiddenNotice />}
           <Badge status={sold ? "sold" : "active"}>
             {sold ? "Sold" : "Available"}
           </Badge>

@@ -138,6 +138,11 @@ async def create_indexes():
         name="report_queue_index",
     )
     await db.reports.create_index("item_id")
+    await db.reports.create_index(
+        [("target_type", 1), ("target_id", 1), ("status", 1)],
+        name="reports_by_target",
+    )
+    await db.admin_actions.create_index([("created_at", -1)], name="admin_log")
 
     await db.listings.create_index(
         [("title", TEXT), ("description", TEXT)],

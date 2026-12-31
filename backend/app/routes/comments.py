@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.schemas.comment import CommentCreate, CommentResponse
 from app.schemas.pagination import PaginatedResponse
 from app.services import comments as comment_service
-from app.utils.auth import get_current_user
+from app.utils.auth import get_current_user, get_optional_user
 from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(prefix="/items", tags=["Comments"])
@@ -25,7 +25,8 @@ async def get_comments(
     item_id: str,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    viewer_id: str | None = Depends(get_optional_user),
 ):
     return await comment_service.list_comments(
-        item_id, page=page, page_size=page_size
+        item_id, viewer_id, page=page, page_size=page_size
     )

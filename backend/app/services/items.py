@@ -3,6 +3,8 @@ from datetime import UTC, date, datetime
 from fastapi import BackgroundTasks, UploadFile
 
 from app.db.database import db
+from app.services import admin_log
+from app.services.visibility import VISIBLE, ensure_item_visible
 from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.item import ItemCreate, ItemSort, ItemStatus, ItemUpdate, Location
 from app.utils.cloudinary import upload_image
@@ -70,7 +72,7 @@ async def list_items(
     if date_from and date_to and date_from > date_to:
         raise BadRequestError("The start date must be before the end date.")
 
-    query: dict = {}
+    query: dict = {**VISIBLE}
 
     if location:
         query["location"] = location.value
@@ -111,8 +113,10 @@ async def list_items(
         total=total,
     )
 
-async def get_item(item_id: str) -> dict:
-    return map_item(await get_item_or_404(item_id))
+async def get_item(item_id: str, viewer_id: str | None = None) -> dict:
+    item = await get_item_or_404(item_id)
+    await ensure_item_visible(item, viewer_id)
+    return map_item(item)
 
 
 async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
@@ -128,7 +132,10 @@ async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
     if data.occurred_on:
         changes["occurred_on"] = data.occurred_on.isoformat()
 
-    await db.items.update_one({"_id": item["_id"]}, {"$set": changes})
+    # Edited content is new content: reports can hide it again
+    await db.items.update_one(
+        {"_id": item["_id"]}, {"$set": changes, "$unset": {"report_cleared": ""}}
+    )
 
     return {"message": "Item updated successfully"}
 
@@ -156,9 +163,17 @@ async def delete_item(item_id: str, user_id: str) -> dict:
     return {"message": "Item deleted successfully"}
 
 
-async def admin_delete_item(item_id: str) -> dict:
+async def admin_delete_item(item_id: str, admin_id: str) -> dict:
     item = await get_item_or_404(item_id)
     await _purge_item(item)
+    await admin_log.record(
+        admin_id,
+        "remove_item",
+        "item",
+        item_id,
+        owner_id=item["created_by"],
+        label=item["title"],
+    )
 
     return {"message": "Item removed"}
 
@@ -199,7 +214,7 @@ async def set_item_image(item_id: str, file: UploadFile, user_id: str) -> dict:
 
     await db.items.update_one(
         {"_id": item["_id"]},
-        {"$set": {"image_url": image_url}},
+        {"$set": {"image_url": image_url}, "$unset": {"report_cleared": ""}},
     )
 
     return {"message": "Image uploaded successfully", "image_url": image_url}
