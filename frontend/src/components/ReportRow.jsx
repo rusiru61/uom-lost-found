@@ -6,10 +6,12 @@ import {
   removeComment,
   removeItem,
   removeListing,
+  restoreContent,
 } from "../api/admin";
 import { REPORT_REASONS } from "../lib/constants";
 import { getErrorMessage } from "../lib/errors";
 import { formatDateTime } from "../lib/format";
+import BanControl from "./BanControl";
 import Button from "./ui/Button";
 import { useToast } from "./ui/Toast";
 
@@ -73,6 +75,11 @@ function ReportRow({ report, onChanged }) {
         <span className="rounded-full border border-amber-400 bg-white px-2.5 py-1 font-semibold text-amber-700">
           {reasonLabel(report.reason)}
         </span>
+        {target?.hidden && (
+          <span className="rounded-full border border-lost/30 bg-white px-2.5 py-1 font-semibold text-lost">
+            Hidden from others
+          </span>
+        )}
         <span className="text-muted">
           Reported by {report.reporter_name ?? "a user"} ·{" "}
           {formatDateTime(report.created_at)}
@@ -135,10 +142,32 @@ function ReportRow({ report, onChanged }) {
             >
               Dismiss
             </Button>
+            {target?.hidden && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => restoreContent(report.target_type, report.target_id),
+                    "Content restored"
+                  )
+                }
+              >
+                Restore
+              </Button>
+            )}
             {target && (
               <Button size="sm" variant="danger" onClick={() => setConfirming(true)}>
                 {kind.button}
               </Button>
+            )}
+            {target?.owner_id && (
+              <BanControl
+                userId={target.owner_id}
+                label="Ban author"
+                onChanged={onChanged}
+              />
             )}
           </div>
         ))}

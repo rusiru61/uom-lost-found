@@ -28,3 +28,40 @@ export async function removeListing(listingId) {
   const response = await api.delete(`/admin/listings/${listingId}`);
   return response.data;
 }
+
+
+export async function restoreContent(targetType, targetId) {
+  const response = await api.post(`/admin/content/${targetType}/${targetId}/restore`);
+  return response.data;
+}
+
+// filter is a JSON string, so the list can tell when the search changes
+export async function getUsers(page, filter) {
+  const { q, bannedOnly } = JSON.parse(filter);
+  const response = await api.get("/admin/users", {
+    params: {
+      page,
+      page_size: PAGE_SIZE,
+      q: q || undefined,
+      banned: bannedOnly || undefined,
+    },
+  });
+  return response.data;
+}
+
+export async function banUser(userId, reason) {
+  const response = await api.post(`/admin/users/${userId}/ban`, { reason });
+  return response.data;
+}
+
+export async function unbanUser(userId) {
+  const response = await api.delete(`/admin/users/${userId}/ban`);
+  return response.data;
+}
+
+export async function getActions(page) {
+  const response = await api.get("/admin/actions", {
+    params: { page, page_size: PAGE_SIZE },
+  });
+  return response.data;
+}

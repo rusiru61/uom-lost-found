@@ -2,7 +2,12 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { dismissReport, removeItem } from "../api/admin";
+import {
+  banUser,
+  dismissReport,
+  removeItem,
+  restoreContent,
+} from "../api/admin";
 import { renderWithProviders } from "../test/render";
 import ReportRow from "./ReportRow";
 
@@ -11,6 +16,8 @@ vi.mock("../api/admin", () => ({
   removeItem: vi.fn(),
   removeComment: vi.fn(),
   removeListing: vi.fn(),
+  restoreContent: vi.fn(),
+  banUser: vi.fn(),
 }));
 
 const report = {
@@ -80,5 +87,29 @@ describe("ReportRow", () => {
     expect(
       screen.queryByRole("button", { name: "Remove item" })
     ).not.toBeInTheDocument();
+  });
+
+  it("restores content that reports have hidden", async () => {
+    restoreContent.mockResolvedValue({});
+    const user = userEvent.setup();
+    const hidden = { ...report, target: { ...report.target, hidden: true } };
+    renderWithProviders(<ReportRow report={hidden} onChanged={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+
+    expect(restoreContent).toHaveBeenCalledWith("item", "i1");
+  });
+
+  it("can ban the author of the reported content", async () => {
+    banUser.mockResolvedValue({});
+    const user = userEvent.setup();
+    const owned = { ...report, target: { ...report.target, owner_id: "u9" } };
+    renderWithProviders(<ReportRow report={owned} onChanged={() => {}} />);
+
+    await user.click(screen.getByRole("button", { name: "Ban author" }));
+    await user.type(screen.getByLabelText("Reason for the ban"), "Scam posts");
+    await user.click(screen.getByRole("button", { name: "Confirm ban" }));
+
+    expect(banUser).toHaveBeenCalledWith("u9", "Scam posts");
   });
 });

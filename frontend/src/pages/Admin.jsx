@@ -1,27 +1,25 @@
 import { useState } from "react";
-import { Shield, ShieldCheck } from "lucide-react";
+import { Shield } from "lucide-react";
 
-import { getReports } from "../api/admin";
-import PagedList from "../components/PagedList";
-import ReportRow from "../components/ReportRow";
+import AdminLog from "../components/AdminLog";
+import AdminReports from "../components/AdminReports";
+import AdminUsers from "../components/AdminUsers";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import Skeleton from "../components/ui/Skeleton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useIsAdmin } from "../hooks/useIsAdmin";
 
-const TABS = [
-  { value: "open", label: "Open" },
-  { value: "dismissed", label: "Dismissed" },
-  { value: "actioned", label: "Removed" },
+const SECTIONS = [
+  { value: "reports", label: "Reports", View: AdminReports },
+  { value: "users", label: "Users", View: AdminUsers },
+  { value: "log", label: "Log", View: AdminLog },
 ];
 
 function Admin() {
   useDocumentTitle("Admin");
   const { isAdmin, ready } = useIsAdmin();
-
-  const [status, setStatus] = useState("open");
-  const [reloadKey, setReloadKey] = useState(0);
+  const [section, setSection] = useState("reports");
 
   if (!ready) return <Skeleton className="h-64 w-full rounded-card" />;
 
@@ -36,12 +34,7 @@ function Admin() {
     );
   }
 
-  const chip = (active) =>
-    `rounded-full px-4 py-2 text-sm font-semibold transition ${
-      active
-        ? "bg-ink text-white"
-        : "border border-line bg-white text-muted hover:text-ink"
-    }`;
+  const { View } = SECTIONS.find((s) => s.value === section);
 
   return (
     <div>
@@ -49,47 +42,30 @@ function Admin() {
         Moderation
       </h1>
       <p className="mt-2 text-muted">
-        Review reports. Dismiss the ones that are fine and remove what breaks
-        the rules.
+        Review reports, ban people who break the rules, and see what admins have
+        done.
       </p>
 
-      <div className="mt-8 flex gap-2">
-        {TABS.map((t) => (
+      <nav aria-label="Moderation sections" className="mt-8 flex gap-6 border-b border-line">
+        {SECTIONS.map((s) => (
           <button
-            key={t.value}
+            key={s.value}
             type="button"
-            aria-pressed={status === t.value}
-            onClick={() => setStatus(t.value)}
-            className={chip(status === t.value)}
+            aria-current={section === s.value ? "page" : undefined}
+            onClick={() => setSection(s.value)}
+            className={`-mb-px border-b-2 pb-3 text-sm font-semibold ${
+              section === s.value
+                ? "border-brand-500 text-ink"
+                : "border-transparent text-muted hover:text-ink"
+            }`}
           >
-            {t.label}
+            {s.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       <div className="mt-5">
-        <PagedList
-          key={`${status}-${reloadKey}`}
-          fetchPage={getReports}
-          filter={status}
-          renderItem={(report) => (
-            <ReportRow
-              report={report}
-              onChanged={() => setReloadKey((k) => k + 1)}
-            />
-          )}
-          empty={
-            <EmptyState
-              icon={ShieldCheck}
-              title={status === "open" ? "No open reports" : "Nothing here"}
-              text={
-                status === "open"
-                  ? "Everything has been reviewed."
-                  : "No reports with this status."
-              }
-            />
-          }
-        />
+        <View />
       </div>
     </div>
   );
