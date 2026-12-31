@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logoutEverywhere, logoutSession } from "../api/auth";
-import { getProfile } from "../api/profile";
+import { getProfile, updateProfile } from "../api/profile";
 import { makeToken } from "../test/helpers";
 import { renderWithProviders } from "../test/render";
 import Profile from "./Profile";
@@ -51,5 +51,18 @@ describe("Profile page", () => {
 
     expect(await screen.findByText("Invalid token")).toBeInTheDocument();
     expect(localStorage.getItem("access_token")).not.toBeNull();
+  });
+
+  it("saves the read receipts choice", async () => {
+    updateProfile.mockResolvedValue({ name: "Nimal", read_receipts: false });
+    const user = userEvent.setup();
+    renderWithProviders(<Profile />);
+
+    await user.click(await screen.findByRole("checkbox", { name: /Read receipts/ }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(updateProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ read_receipts: false })
+    );
   });
 });

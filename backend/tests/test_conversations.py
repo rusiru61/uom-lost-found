@@ -230,7 +230,14 @@ def test_unread_flags_follow_who_has_read(client):
     assert inbox_unread("buyer") is False
     assert count("buyer") == 0
 
-    history(client, cid, chat["seller"])  # opening the chat reads it
+    [message] = history(client, cid, chat["seller"]).json()["messages"]
+    assert inbox_unread("seller") is True  # loading alone isn't reading
+
+    client.post(
+        f"/receipts/conversations/{cid}",
+        json={"message_id": message["id"]},
+        headers=chat["seller"],
+    )
     assert inbox_unread("seller") is False
     assert count("seller") == 0
 

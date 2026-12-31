@@ -38,6 +38,8 @@ test("a buyer messages a seller about a listing and they chat", async ({ browser
   await sellerPage.goto("/messages");
   await sellerPage.getByRole("link", { name: new RegExp(title) }).click();
   await expect(sellerPage.getByText("Is the price negotiable?")).toBeVisible();
+  // The seller has the chat open, so the buyer is told it was seen
+  await expect(buyerPage.getByText("Seen", { exact: true })).toBeVisible();
   await expect(sellerPage.getByText("Live", { exact: true })).toBeVisible();
   await expect(buyerPage.getByText("Live", { exact: true })).toBeVisible();
 

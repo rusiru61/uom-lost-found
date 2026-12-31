@@ -17,6 +17,7 @@ class ConversationMessagePage(BaseModel):
     messages: list[ConversationMessage]
     has_more: bool
     other_suspended: bool = False
+    other_read_id: str | None = None
 
 
 class ListingSummary(BaseModel):

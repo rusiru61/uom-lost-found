@@ -10,6 +10,7 @@ from app.services.visibility import is_banned
 from app.exceptions import ForbiddenError
 from app.utils.chat_manager import chat_manager
 from app.utils.messages import message_content
+from app.utils.receipts import other_read_id
 from app.utils.object_id import parse_object_id
 
 # The other person is emailed only at the start of a burst of messages
@@ -99,4 +100,5 @@ async def list_messages(
         "messages": [_map_message(doc) for doc in docs],
         "has_more": has_more,
         "other_suspended": await is_banned(parties["other_id"]),
+        "other_read_id": await other_read_id(item_id, user_id, parties["other_id"]),
     }

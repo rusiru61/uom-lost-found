@@ -21,7 +21,12 @@ function Profile() {
   const { logout } = useAuth();
 
   const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState({ name: "", phone: "", notify: true });
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    notify: true,
+    receipts: true,
+  });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -39,6 +44,7 @@ function Profile() {
           name: data.name,
           phone: data.phone ?? "",
           notify: data.email_notifications,
+          receipts: data.read_receipts ?? true,
         });
         setFailed(false);
       })
@@ -70,12 +76,14 @@ function Profile() {
         name: form.name.trim(),
         phone: form.phone.trim() || null,
         email_notifications: form.notify,
+        read_receipts: form.receipts,
       });
       setProfile(saved);
       setForm({
         name: saved.name,
         phone: saved.phone ?? "",
         notify: saved.email_notifications,
+        receipts: saved.read_receipts ?? true,
       });
       toast.success("Profile saved");
     } catch (err) {
@@ -187,6 +195,24 @@ function Profile() {
             <span className="font-semibold">Email me about claims</span>
             <span className="block text-muted">
               New claims on your items, and decisions on claims you sent.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={form.receipts}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, receipts: e.target.checked }))
+            }
+            className="mt-0.5 h-4 w-4 accent-brand-500"
+          />
+          <span>
+            <span className="font-semibold">Read receipts</span>
+            <span className="block text-muted">
+              Show when you've seen a chat message. If you turn this off, you
+              won't see other people's either.
             </span>
           </span>
         </label>

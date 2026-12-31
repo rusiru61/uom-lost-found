@@ -12,6 +12,7 @@ def _to_profile(user: dict) -> dict:
         "email": user["email"],
         "phone": user.get("phone"),
         "email_notifications": user.get("email_notifications", True),
+        "read_receipts": user.get("read_receipts", True),
         "is_admin": is_admin_user(user),
     }
 
@@ -34,6 +35,12 @@ async def update_profile(user_id: str, data: ProfileUpdate) -> dict:
     # Only change the preference when the client actually sent it
     if data.email_notifications is not None:
         changes["email_notifications"] = data.email_notifications
+
+    if data.read_receipts is not None:
+        changes["read_receipts"] = data.read_receipts
+        if not data.read_receipts:
+            # Don't keep what they've asked us not to share
+            await db.read_receipts.delete_many({"user_id": user_id})
 
     await db.users.update_one({"_id": user["_id"]}, {"$set": changes})
 

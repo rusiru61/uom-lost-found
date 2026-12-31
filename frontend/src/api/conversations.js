@@ -51,6 +51,8 @@ export function conversationChatAdapter(conversationId) {
   return {
     load: (before = null) => getMessages(conversationId, before),
     send: (text) => postMessage(conversationId, text),
+    markRead: (messageId) =>
+      api.post(`/receipts/conversations/${conversationId}`, { message_id: messageId }),
     open: () =>
       new WebSocket(
         `${API_BASE.replace(/^http/, "ws")}/conversations/${conversationId}/ws`
