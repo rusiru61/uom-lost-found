@@ -6,6 +6,7 @@ import {
   removeComment,
   removeItem,
   removeListing,
+  removeMessage,
   restoreContent,
 } from "../api/admin";
 import { REPORT_REASONS } from "../lib/constants";
@@ -37,6 +38,13 @@ const KINDS = {
     remove: (r) => removeComment(r.target_id),
     button: "Remove comment",
     warning: "Remove this comment? This can't be undone.",
+  },
+  message: {
+    chip: "Message",
+    // Admins can't open private chats, so there is no link
+    remove: (r) => removeMessage(r.target_id),
+    button: "Remove message",
+    warning: "Remove this message for both people? This can't be undone.",
   },
 };
 
@@ -93,14 +101,14 @@ function ReportRow({ report, onChanged }) {
       <div className="mt-3 rounded-xl bg-cream px-3 py-2 text-sm">
         {!target ? (
           <span className="text-muted">This content was already removed.</span>
-        ) : report.target_type === "comment" ? (
+        ) : ["comment", "message"].includes(report.target_type) ? (
           <span className="whitespace-pre-line">{target.text}</span>
         ) : (
           <span className="font-semibold">{target.title}</span>
         )}
       </div>
 
-      {target && (
+      {target && kind.link && (
         <Link
           to={kind.link(report)}
           className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline"

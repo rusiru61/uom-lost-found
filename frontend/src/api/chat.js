@@ -26,3 +26,8 @@ export function itemChatAdapter(itemId) {
     open: () => openChatSocket(itemId),
   };
 }
+
+export async function reportMessage(messageId, data) {
+  const response = await api.post(`/messages/${messageId}/report`, data);
+  return response.data;
+}

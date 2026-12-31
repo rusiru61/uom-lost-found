@@ -86,3 +86,51 @@ test("an admin bans someone, who is told why at login", async ({ browser, page, 
 
   await adminWindow.context.close();
 });
+
+test("a chat message is reported and removed", async ({ browser, request }) => {
+  const seller = await createAccount(request);
+  const buyer = await createAccount(request);
+  const text = `Send money first ${unique("m")}`;
+
+  const listed = await request.post(`${API}/listings`, {
+    headers: authHeader(seller),
+    data: {
+      title: `Lamp ${unique("l")}`,
+      description: "Desk lamp in good shape",
+      location: "Hostel",
+      price: 500,
+      category: "Other",
+      condition: "good",
+    },
+  });
+  expect(listed.ok(), await listed.text()).toBeTruthy();
+  const { listing_id: listingId } = await listed.json();
+
+  const started = await request.post(`${API}/listings/${listingId}/conversations`, {
+    headers: authHeader(buyer),
+    data: { text },
+  });
+  expect(started.ok(), await started.text()).toBeTruthy();
+  const { conversation_id: conversationId } = await started.json();
+
+  const sellerWindow = await openAs(browser, seller);
+  const sellerPage = sellerWindow.page;
+  await sellerPage.goto(`/messages/${conversationId}`);
+  await sellerPage.getByText(text).hover();
+  await sellerPage.getByRole("button", { name: "Message options" }).click();
+  await sellerPage.getByRole("button", { name: "Report", exact: true }).click();
+  await sellerPage.getByRole("button", { name: "Send report" }).click();
+  await expect(sellerPage.getByText("Thanks, your report was sent.")).toBeVisible();
+
+  const adminWindow = await openAs(browser, await logInAdmin(request));
+  await adminWindow.page.goto("/admin");
+  const row = adminWindow.page.getByRole("listitem").filter({ hasText: text });
+  await row.getByRole("button", { name: "Remove message" }).click();
+  await row.getByRole("button", { name: "Yes, remove" }).click();
+
+  // The open chat changes without a reload
+  await expect(sellerPage.getByText("Message removed", { exact: true })).toBeVisible();
+
+  await sellerWindow.context.close();
+  await adminWindow.context.close();
+});

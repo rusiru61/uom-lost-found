@@ -37,7 +37,7 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 **Accounts and safety**
 - Email verification and password reset (single-use, expiring links), with an optional university-domain restriction
 - Short-lived logins that renew themselves, and "log out of all devices"; resetting a password ends every login
-- Report items, comments and listings. Enough reports hide content until an admin checks it, and admins can restore, remove, ban and unban, with a log of what they did
+- Report items, comments and listings. Enough reports hide content until an admin checks it, a single chat message can be reported, and admins can restore, remove, ban and unban, with a log of what they did
 - Notifications by email and browser push, each with opt-outs; nothing private is ever in a notification
 - Per-user rate limiting and content checks on uploaded files
 

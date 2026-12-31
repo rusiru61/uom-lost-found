@@ -8,9 +8,11 @@ from app.db.database import db
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.report import ReportCreate, ReportStatus, ReportTarget
 from app.services import admin_log, auto_hide, notifications
-from app.services.conversations import get_conversation_for_user
+from app.services import chat as chat_service
+from app.services import conversations as conversation_service
 from app.services.handover import get_participants
 from app.services.items import get_item_or_404
+from app.utils.chat_manager import chat_manager
 from app.utils.messages import REMOVED_TEXT
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
@@ -107,7 +109,7 @@ async def report_message(
     # Only the two people in the chat may report what was said in it
     if "conversation_id" in message:
         parent_id = message["conversation_id"]
-        await get_conversation_for_user(parent_id, reporter_id)
+        await conversation_service.get_conversation_for_user(parent_id, reporter_id)
     else:
         parent_id = message["item_id"]
         await get_participants(parent_id, reporter_id)
@@ -168,6 +170,16 @@ async def remove_message(message_id: str, admin_id: str) -> dict:
         message_id,
         owner_id=message["sender_id"],
     )
+
+    # Open chats swap the message by its id
+    removed = {**message, "removed": True, "text": ""}
+    if "conversation_id" in message:
+        room = conversation_service.room_key(message["conversation_id"])
+        mapped = conversation_service._map_message(removed)
+    else:
+        room = message["item_id"]
+        mapped = chat_service._map_message(removed)
+    await chat_manager.broadcast(room, {"type": "message", "message": mapped})
 
     return {"message": "Message removed"}
 

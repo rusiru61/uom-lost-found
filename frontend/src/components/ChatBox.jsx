@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/errors";
 import { formatDateTime } from "../lib/format";
+import MessageMenu from "./MessageMenu";
 import Button from "./ui/Button";
 import { ErrorState } from "./ui/EmptyState";
 import { Textarea } from "./ui/Field";
@@ -30,6 +31,7 @@ function ChatBox({ chat, title = "Chat" }) {
     send,
     loadOlder,
     reload,
+    suspended,
   } = chat;
 
   const [text, setText] = useState("");
@@ -124,14 +126,23 @@ function ChatBox({ chat, title = "Chat" }) {
               return (
                 <li
                   key={m.id}
-                  className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                  // Reversed for my own, which puts them on the right
+                  className={`group flex flex-wrap items-center gap-1 ${
+                    mine ? "flex-row-reverse" : ""
+                  }`}
                 >
                   <div
                     className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
                       mine ? "bg-brand-500 text-white" : "bg-cream text-ink"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap break-words">{m.text}</p>
+                    <p
+                      className={`whitespace-pre-wrap break-words ${
+                        m.removed ? "italic opacity-70" : ""
+                      }`}
+                    >
+                      {m.text}
+                    </p>
                     <p
                       className={`mt-1 text-[11px] ${
                         mine ? "text-white/70" : "text-muted"
@@ -140,6 +151,7 @@ function ChatBox({ chat, title = "Chat" }) {
                       {formatDateTime(m.created_at)}
                     </p>
                   </div>
+                  {!m.removed && <MessageMenu message={m} mine={mine} />}
                 </li>
               );
             })}
@@ -147,20 +159,26 @@ function ChatBox({ chat, title = "Chat" }) {
         )}
       </div>
 
-      <form onSubmit={submit} className="mt-3 flex items-end gap-2">
-        <Textarea
-          aria-label="Write a message"
-          rows={2}
-          maxLength={1000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Write a message"
-        />
-        <Button type="submit" disabled={sending || !text.trim()}>
-          {sending ? "Sending..." : "Send"}
-        </Button>
-      </form>
+      {suspended ? (
+        <p role="status" className="mt-3 rounded-2xl bg-cream px-4 py-3 text-sm">
+          This account is suspended, so you can't send new messages.
+        </p>
+      ) : (
+        <form onSubmit={submit} className="mt-3 flex items-end gap-2">
+          <Textarea
+            aria-label="Write a message"
+            rows={2}
+            maxLength={1000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Write a message"
+          />
+          <Button type="submit" disabled={sending || !text.trim()}>
+            {sending ? "Sending..." : "Send"}
+          </Button>
+        </form>
+      )}
 
       <p className="mt-3 text-xs text-muted">
         Only you and the other person can see this chat. Meet in a public spot on

@@ -14,6 +14,7 @@ const LABELS = {
   restore_item: "Restored an item",
   restore_listing: "Restored a listing",
   restore_comment: "Restored a comment",
+  remove_message: "Removed a chat message",
   dismiss_report: "Dismissed a report",
 };
 

@@ -1,6 +1,6 @@
 from tests.helpers import listing_payload
 from tests.test_bans import admin, ban, database, make_account  # noqa: F401
-from tests.test_chat import setup_chat
+from tests.test_chat import setup_chat, socket, token_of
 
 
 def send(client, path, headers, text):
@@ -117,3 +117,17 @@ def test_the_handover_chat_closes_to_a_suspended_account_too(client, admin):
 
     assert send(client, path, chat["owner"], "Hello?").status_code == 403
     assert client.get(path, headers=chat["owner"]).json()["other_suspended"] is True
+
+
+def test_an_open_chat_is_told_about_a_removal(client, admin):
+    chat, _, message_id = handover_message(client)
+
+    with socket(client, chat["item_id"], token_of(chat["owner"])) as ws:
+        assert ws.receive_json() == {"type": "ready"}
+
+        client.delete(f"/admin/messages/{message_id}", headers=admin["headers"])
+
+        event = ws.receive_json()
+
+    assert event["message"]["id"] == message_id
+    assert event["message"]["removed"] is True
