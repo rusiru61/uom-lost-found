@@ -23,3 +23,9 @@ class MessagePage(BaseModel):
     messages: list[MessageResponse]
     has_more: bool
     other_suspended: bool = False
+    # The newest message the other person has seen, if receipts are on for both
+    other_read_id: str | None = None
+
+
+class ReadMark(BaseModel):
+    message_id: str

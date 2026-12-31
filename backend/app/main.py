@@ -26,6 +26,7 @@ from app.routes.wake import router as wake_router
 from app.routes.alerts import router as alerts_router
 from app.routes.push import router as push_router
 from app.routes.messages import router as messages_router
+from app.routes.receipts import router as receipts_router
 
 
 @asynccontextmanager
@@ -80,6 +81,7 @@ app.include_router(wake_router)
 app.include_router(alerts_router)
 app.include_router(push_router)
 app.include_router(messages_router)
+app.include_router(receipts_router)
 
 
 @app.get("/")
