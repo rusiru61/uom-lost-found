@@ -46,3 +46,9 @@ async def ensure_listing_visible(listing: dict, viewer_id: str | None) -> None:
         return
 
     raise NotFoundError("Listing not found")
+
+
+async def is_banned(user_id: str) -> bool:
+    return bool(
+        await db.users.find_one({"_id": ObjectId(user_id), "banned": True}, {"_id": 1})
+    )

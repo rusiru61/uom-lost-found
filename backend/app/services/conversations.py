@@ -5,13 +5,14 @@ from fastapi import BackgroundTasks
 from pymongo.errors import DuplicateKeyError
 
 from app.db.database import db
-from app.services.visibility import is_hidden
-from app.exceptions import BadRequestError, NotFoundError
+from app.services.visibility import is_banned, is_hidden
+from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.chat import MessageCreate
 from app.schemas.listing import ListingStatus
 from app.services import notifications
 from app.services.listings import get_listing_or_404
 from app.utils.chat_manager import chat_manager
+from app.utils.messages import message_content
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.utils.time import as_utc, to_iso
@@ -30,7 +31,7 @@ def _map_message(doc: dict) -> dict:
         "id": str(doc["_id"]),
         "conversation_id": doc["conversation_id"],
         "sender_id": doc["sender_id"],
-        "text": doc["text"],
+        **message_content(doc),
         "created_at": to_iso(doc["created_at"]),
     }
 
@@ -125,6 +126,8 @@ async def _store_and_push(
         if sender_id == conversation["buyer_id"]
         else conversation["buyer_id"]
     )
+    if await is_banned(other_id):
+        raise ForbiddenError("This account is suspended.")
     room = room_key(conversation_id)
     now = datetime.now(UTC)
 
@@ -268,7 +271,17 @@ async def list_messages(
     docs = docs[:limit]
     docs.reverse()
 
-    return {"messages": [_map_message(doc) for doc in docs], "has_more": has_more}
+    other_id = (
+        conversation["seller_id"]
+        if user_id == conversation["buyer_id"]
+        else conversation["buyer_id"]
+    )
+
+    return {
+        "messages": [_map_message(doc) for doc in docs],
+        "has_more": has_more,
+        "other_suspended": await is_banned(other_id),
+    }
 
 
 async def get_conversation(conversation_id: str, user_id: str) -> dict:

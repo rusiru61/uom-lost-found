@@ -8,6 +8,7 @@ class ReportTarget(str, Enum):
     ITEM = "item"
     COMMENT = "comment"
     LISTING = "listing"
+    MESSAGE = "message"
 
 
 class ReportReason(str, Enum):

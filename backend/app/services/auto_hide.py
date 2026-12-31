@@ -39,6 +39,9 @@ async def _count_eligible_reporters(target_type: str, target_id: str) -> int:
 
 async def hide_if_reported_enough(target_type: str, target_id: str) -> bool:
     """Returns True only for the report that actually hides the content."""
+    # Chat messages have only one other reader, so an admin always decides
+    if target_type not in COLLECTIONS:
+        return False
     if await _count_eligible_reporters(target_type, target_id) < report_hide_threshold():
         return False
 

@@ -15,9 +15,11 @@ class MessageResponse(BaseModel):
     sender_id: str
     text: str
     created_at: str
+    removed: bool = False
 
 
 class MessagePage(BaseModel):
     # Oldest first; `has_more` means older messages exist
     messages: list[MessageResponse]
     has_more: bool
+    other_suspended: bool = False

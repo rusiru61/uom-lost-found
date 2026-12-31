@@ -9,12 +9,14 @@ class ConversationMessage(BaseModel):
     sender_id: str
     text: str
     created_at: str
+    removed: bool = False
 
 
 class ConversationMessagePage(BaseModel):
     # Oldest first; `has_more` means older messages exist
     messages: list[ConversationMessage]
     has_more: bool
+    other_suspended: bool = False
 
 
 class ListingSummary(BaseModel):
