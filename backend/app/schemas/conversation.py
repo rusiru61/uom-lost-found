@@ -30,7 +30,6 @@ class ListingSummary(BaseModel):
 class LastMessage(BaseModel):
     text: str
     created_at: str
-    removed: bool = False
     mine: bool
 
 
