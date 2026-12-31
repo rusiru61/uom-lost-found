@@ -132,15 +132,17 @@ function ItemDetails() {
               className="h-72 w-full object-cover lg:h-full lg:min-h-[420px]"
             />
           ) : (
-            <div className="flex h-72 items-center justify-center bg-brand-50 text-brand-500 lg:h-full lg:min-h-[420px]">
+            <div className="flex h-40 items-center justify-center bg-brand-50 text-brand-500 lg:h-full">
               <PackageSearch size={56} />
             </div>
           )}
         </div>
 
-        <div className="rounded-card border border-line bg-white p-6 md:p-8">
+        <div className="flex flex-col rounded-card border border-line bg-white p-6 md:p-8">
           {item.hidden && <HiddenNotice />}
-          <Badge status={item.status} />
+          <div>
+            <Badge status={item.status} />
+          </div>
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight md:text-4xl">
             {item.title}
@@ -156,7 +158,7 @@ function ItemDetails() {
                   ? "Found on"
                   : item.status === "lost"
                   ? "Lost on"
-                  : "Date"}{" "}
+                  : "Lost or found on"}{" "}
                 {formatDate(item.occurred_on)}
               </DetailRow>
             )}
@@ -177,19 +179,23 @@ function ItemDetails() {
             </div>
           )}
 
+          {isOwner && (
+            <div className="mt-auto pt-6">
+              <OwnerActions item={item} onChanged={refreshItem} />
+            </div>
+          )}
         </div>
       </div>
 
       <div className="space-y-6">
         {isAuthenticated && item.status === "resolved" && (
-          <>
+          // Side by side on wide screens. Either one can be absent.
+          <div className="grid items-start gap-6 empty:hidden lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
             <HandoverCard key={itemId} itemId={itemId} />
             <ChatPanel key={`chat-${itemId}`} itemId={itemId} />
-          </>
+          </div>
         )}
-        {isOwner ? (
-          <OwnerActions item={item} onChanged={refreshItem} />
-        ) : (
+        {!isOwner && (
           <ClaimForm
             key={itemId}
             itemId={itemId}
@@ -202,7 +208,11 @@ function ItemDetails() {
           itemId={itemId}
           onChange={refreshItem}
         />
-        <CommentSection key={itemId} itemId={itemId} />
+        <CommentSection
+          key={itemId}
+          itemId={itemId}
+          closed={item.status === "resolved" && !isOwner}
+        />
       </div>
     </div>
   );

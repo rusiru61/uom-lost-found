@@ -15,7 +15,7 @@ import ReportButton from "./ReportButton";
 
 const PAGE_SIZE = 10;
 
-function CommentSection({ itemId }) {
+function CommentSection({ itemId, closed = false }) {
   const { isAuthenticated, userId } = useAuth();
   const toast = useToast();
 
@@ -88,7 +88,11 @@ function CommentSection({ itemId }) {
     <section className="rounded-card border border-line bg-white p-6 md:p-8">
       <h2 className="text-xl font-bold tracking-tight">Comments</h2>
 
-      {isAuthenticated ? (
+      {closed ? (
+        <p className="mt-2 text-sm text-muted">
+          Comments are closed because this item is resolved.
+        </p>
+      ) : isAuthenticated ? (
         <form onSubmit={handleSubmit} className="mt-4">
           <Textarea
             aria-label="Write a comment"
@@ -132,7 +136,7 @@ function CommentSection({ itemId }) {
           </div>
         ) : comments.length === 0 ? (
           <p className="text-sm text-muted">
-            No comments yet. Ask a question about this item.
+            {closed ? "No comments were posted." : "No comments yet. Ask a question about this item."}
           </p>
         ) : (
           <>
