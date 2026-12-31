@@ -96,7 +96,9 @@ function ChatBox({ chat, title = "Chat" }) {
 
       <div
         ref={boxRef}
-        className="mt-4 h-80 overflow-y-auto rounded-2xl border border-line p-3"
+        className={`mt-4 overflow-y-auto rounded-2xl border border-line p-3 ${
+          messages.length === 0 ? "h-36" : "h-80"
+        }`}
       >
         {hasMore && (
           <div className="mb-3 text-center">

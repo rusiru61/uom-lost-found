@@ -50,7 +50,7 @@ function HandoverCard({ itemId }) {
   }
 
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-white">
+    <section className="overflow-hidden rounded-card border-2 border-brand-500 bg-white">
       <div className="bg-brand-50 px-6 py-5 md:px-8">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-found/40 bg-white px-3 py-1 text-xs font-semibold text-found">
           <CheckCircle2 size={14} />
@@ -111,8 +111,8 @@ function HandoverCard({ itemId }) {
 
         {!contact.phone && (
           <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-sm">
-            {contact.name} hasn't added a contact number yet. Use the chat below to
-            agree on a time and place.
+            {contact.name} hasn't added a contact number yet. Use the chat to agree
+            on a time and place.
           </p>
         )}
 

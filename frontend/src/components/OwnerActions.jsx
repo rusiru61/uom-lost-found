@@ -46,11 +46,9 @@ function OwnerActions({ item, onChanged }) {
   }
 
   return (
-    <section className="rounded-card border border-line bg-white p-6 md:p-8">
-      <h2 className="text-xl font-bold tracking-tight">Manage your post</h2>
-
+    <section aria-label="Manage your post" className="border-t border-line pt-4">
       {confirming ? (
-        <div className="mt-4">
+        <div>
           <p className="text-sm">{CONFIRMS[confirming].text}</p>
           <div className="mt-4 flex gap-2">
             <Button
@@ -72,7 +70,7 @@ function OwnerActions({ item, onChanged }) {
           </div>
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button to={`/items/${item.id}/edit`} variant="secondary" size="sm">
             <Pencil size={16} />
             Edit
@@ -89,7 +87,12 @@ function OwnerActions({ item, onChanged }) {
             </Button>
           )}
 
-          <Button variant="danger" size="sm" onClick={() => setConfirming("delete")}>
+          <Button
+            variant="danger"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setConfirming("delete")}
+          >
             <Trash2 size={16} />
             Delete
           </Button>

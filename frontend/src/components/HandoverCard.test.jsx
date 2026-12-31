@@ -68,7 +68,7 @@ describe("HandoverCard", () => {
     renderWithProviders(<HandoverCard itemId="i1" />);
 
     expect(await screen.findByText(/hasn't added a contact number/)).toBeInTheDocument();
-    expect(screen.getByText(/Use the chat below/)).toBeInTheDocument();
+    expect(screen.getByText(/Use the chat to agree on a time and place/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy number" })).not.toBeInTheDocument();
   });
