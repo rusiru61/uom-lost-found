@@ -78,3 +78,4 @@ class ListingResponse(BaseModel):
     seller_id: str
     seller_name: str | None = None
     created_at: str
+    hidden: bool = False

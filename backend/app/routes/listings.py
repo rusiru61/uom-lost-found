@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, BackgroundTasks
 
 from app.schemas.item import Location
 from app.schemas.listing import (
@@ -14,7 +14,7 @@ from app.schemas.pagination import PaginatedResponse
 from app.schemas.report import ReportCreate
 from app.services import listings as listing_service
 from app.services import reports as report_service
-from app.utils.auth import get_current_user
+from app.utils.auth import get_current_user, get_optional_user
 from app.utils.rate_limit import limiter, user_or_ip
 
 router = APIRouter(prefix="/listings", tags=["Marketplace"])
@@ -55,8 +55,10 @@ async def get_listings(
 
 
 @router.get("/{listing_id}", response_model=ListingResponse)
-async def get_listing(listing_id: str):
-    return await listing_service.get_listing(listing_id)
+async def get_listing(
+    listing_id: str, viewer_id: str | None = Depends(get_optional_user)
+):
+    return await listing_service.get_listing(listing_id, viewer_id)
 
 
 @router.put("/{listing_id}")
@@ -97,8 +99,11 @@ async def upload_listing_image(
 @limiter.limit("20/hour", key_func=user_or_ip)
 async def report_listing(
     request: Request,
+    background_tasks: BackgroundTasks,
     listing_id: str,
     data: ReportCreate,
     user_id: str = Depends(get_current_user),
 ):
-    return await report_service.report_listing(listing_id, user_id, data)
+    return await report_service.report_listing(
+        listing_id, user_id, data, background_tasks
+    )

@@ -140,3 +140,22 @@ def saved_search_match_email(
         f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
     )
     return subject, html, text
+
+
+def content_hidden_email(name: str, what: str, link: str) -> tuple[str, str, str]:
+    what = _one_line(what)
+    subject = f"Hidden while we check it: {what}"
+    text = (
+        f"Hi {name},\n\n"
+        f"Several people reported {what}, so others can't see it for now. You still "
+        f"can, and an admin will restore or remove it.\n{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>Several people reported <strong>{escape(what)}</strong>, so others can't "
+        "see it for now. You still can, and an admin will restore or remove it.</p>"
+        f'<p><a href="{link}">Open it</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text

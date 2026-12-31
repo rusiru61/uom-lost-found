@@ -9,6 +9,7 @@ from app.config import (
 )
 from app.db.database import db
 from app.exceptions import UnauthorizedError
+from app.utils.chat_manager import chat_manager
 from app.utils.object_id import parse_object_id
 from app.utils.security import create_access_token
 from app.utils.time import as_utc
@@ -85,9 +86,9 @@ async def refresh_session(refresh_token: str) -> dict:
 
     user = await db.users.find_one(
         {"_id": parse_object_id(session["user_id"], "User")},
-        projection={"token_version": 1},
+        projection={"token_version": 1, "banned": 1},
     )
-    if not user:
+    if not user or user.get("banned"):
         await db.sessions.delete_many({"family_id": session["family_id"]})
         raise UnauthorizedError(EXPIRED)
 
@@ -113,3 +114,5 @@ async def revoke_all(user_id: str) -> None:
     )
     await db.sessions.delete_many({"user_id": user_id})
     await db.push_subscriptions.delete_many({"user_id": user_id})
+    # Open chats only checked the token when they connected
+    await chat_manager.disconnect_user(user_id)

@@ -12,7 +12,7 @@ from app.schemas.item import (
 )
 from app.schemas.pagination import PaginatedResponse
 from app.services import items as item_service
-from app.utils.auth import get_current_user
+from app.utils.auth import get_current_user, get_optional_user
 
 router = APIRouter(prefix="/items", tags=["Items"])
 
@@ -54,8 +54,10 @@ async def get_items(
 
 
 @router.get("/{item_id}", response_model=ItemResponse)
-async def get_item(item_id: str):
-    return await item_service.get_item(item_id)
+async def get_item(
+    item_id: str, viewer_id: str | None = Depends(get_optional_user)
+):
+    return await item_service.get_item(item_id, viewer_id)
 
 
 @router.put("/{item_id}")
