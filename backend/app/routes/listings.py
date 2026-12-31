@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile, BackgroundTasks
 
 from app.schemas.item import Location
 from app.schemas.listing import (
@@ -99,8 +99,11 @@ async def upload_listing_image(
 @limiter.limit("20/hour", key_func=user_or_ip)
 async def report_listing(
     request: Request,
+    background_tasks: BackgroundTasks,
     listing_id: str,
     data: ReportCreate,
     user_id: str = Depends(get_current_user),
 ):
-    return await report_service.report_listing(listing_id, user_id, data)
+    return await report_service.report_listing(
+        listing_id, user_id, data, background_tasks
+    )

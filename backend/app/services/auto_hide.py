@@ -37,13 +37,19 @@ async def _count_eligible_reporters(target_type: str, target_id: str) -> int:
     )
 
 
-async def hide_if_reported_enough(target_type: str, target_id: str) -> None:
+async def hide_if_reported_enough(target_type: str, target_id: str) -> bool:
+    """Returns True only for the report that actually hides the content."""
     if await _count_eligible_reporters(target_type, target_id) < report_hide_threshold():
-        return
+        return False
 
     collection = getattr(db, COLLECTIONS[target_type])
-    await collection.update_one(
+    result = await collection.update_one(
         # report_cleared: an admin has looked and restored it
-        {"_id": ObjectId(target_id), "report_cleared": {"$ne": True}},
+        {
+            "_id": ObjectId(target_id),
+            "hidden": {"$ne": True},
+            "report_cleared": {"$ne": True},
+        },
         {"$set": {"hidden": True}},
     )
+    return bool(result.modified_count)

@@ -5,7 +5,7 @@ from fastapi import UploadFile
 
 from app.db.database import db
 from app.services import admin_log
-from app.services.visibility import VISIBLE, ensure_listing_visible
+from app.services.visibility import VISIBLE, ensure_listing_visible, is_hidden
 from app.exceptions import ForbiddenError, NotFoundError
 from app.schemas.item import Location
 from app.schemas.listing import (
@@ -41,7 +41,7 @@ def _map_listing(doc: dict, seller_name: str | None) -> dict:
         "image_url": doc.get("image_url"),
         "seller_id": doc["seller_id"],
         "seller_name": seller_name,
-        "hidden": doc.get("hidden", False),
+        "hidden": is_hidden(doc),
         "created_at": to_iso(doc["created_at"]),
     }
 
@@ -158,6 +158,8 @@ async def update_listing(listing_id: str, data: ListingUpdate, user_id: str) -> 
     await db.listings.update_one(
         {"_id": doc["_id"]},
         {
+            # Edited content is new content: reports can hide it again
+            "$unset": {"report_cleared": ""},
             "$set": {
                 "title": data.title,
                 "description": data.description,
@@ -229,7 +231,8 @@ async def set_listing_image(listing_id: str, file: UploadFile, user_id: str) -> 
     image_url = await upload_image(file)
 
     await db.listings.update_one(
-        {"_id": doc["_id"]}, {"$set": {"image_url": image_url}}
+        {"_id": doc["_id"]},
+        {"$set": {"image_url": image_url}, "$unset": {"report_cleared": ""}},
     )
 
     return {"message": "Image uploaded successfully", "image_url": image_url}

@@ -1,12 +1,13 @@
 from datetime import UTC, datetime
 
 from bson import ObjectId
+from fastapi import BackgroundTasks
 from pymongo.errors import DuplicateKeyError
 
 from app.db.database import db
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.report import ReportCreate, ReportStatus, ReportTarget
-from app.services import admin_log, auto_hide
+from app.services import admin_log, auto_hide, notifications
 from app.services.items import get_item_or_404
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
@@ -20,6 +21,7 @@ async def _save_report(
     item_id: str,
     reporter_id: str,
     data: ReportCreate,
+    background_tasks: BackgroundTasks,
 ) -> dict:
     try:
         await db.reports.insert_one(
@@ -37,22 +39,25 @@ async def _save_report(
     except DuplicateKeyError:
         raise BadRequestError("You already reported this.")
 
-    await auto_hide.hide_if_reported_enough(target_type.value, target_id)
+    if await auto_hide.hide_if_reported_enough(target_type.value, target_id):
+        background_tasks.add_task(
+            notifications.notify_content_hidden, target_type.value, target_id
+        )
 
     return {"message": "Thanks, your report was sent."}
 
 
-async def report_item(item_id: str, reporter_id: str, data: ReportCreate) -> dict:
+async def report_item(item_id: str, reporter_id: str, data: ReportCreate, background_tasks: BackgroundTasks) -> dict:
     item = await get_item_or_404(item_id)
 
     if item["created_by"] == reporter_id:
         raise BadRequestError("You can't report your own item.")
 
-    return await _save_report(ReportTarget.ITEM, item_id, item_id, reporter_id, data)
+    return await _save_report(ReportTarget.ITEM, item_id, item_id, reporter_id, data, background_tasks)
 
 
 async def report_comment(
-    item_id: str, comment_id: str, reporter_id: str, data: ReportCreate
+    item_id: str, comment_id: str, reporter_id: str, data: ReportCreate, background_tasks: BackgroundTasks
 ) -> dict:
     await get_item_or_404(item_id)
 
@@ -66,11 +71,11 @@ async def report_comment(
         raise BadRequestError("You can't report your own comment.")
 
     return await _save_report(
-        ReportTarget.COMMENT, comment_id, item_id, reporter_id, data
+        ReportTarget.COMMENT, comment_id, item_id, reporter_id, data, background_tasks
     )
 
 
-async def report_listing(listing_id: str, reporter_id: str, data: ReportCreate) -> dict:
+async def report_listing(listing_id: str, reporter_id: str, data: ReportCreate, background_tasks: BackgroundTasks) -> dict:
     listing = await get_listing_or_404(listing_id)
 
     if listing["seller_id"] == reporter_id:
@@ -78,7 +83,7 @@ async def report_listing(listing_id: str, reporter_id: str, data: ReportCreate) 
 
     # `item_id` holds the parent record's id for every kind of report
     return await _save_report(
-        ReportTarget.LISTING, listing_id, listing_id, reporter_id, data
+        ReportTarget.LISTING, listing_id, listing_id, reporter_id, data, background_tasks
     )
 
 
@@ -144,6 +149,7 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "image_url": item.get("image_url"),
                     "item_status": item["status"],
                     "owner_id": item["created_by"],
+                    "hidden": item.get("hidden", False),
                 }
         elif doc["target_type"] == ReportTarget.LISTING.value:
             listing = listings.get(doc["target_id"])
@@ -153,11 +159,16 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "image_url": listing.get("image_url"),
                     "item_status": listing["status"],
                     "owner_id": listing["seller_id"],
+                    "hidden": listing.get("hidden", False),
                 }
         else:
             comment = comments.get(doc["target_id"])
             if comment:
-                target = {"text": comment["message"], "owner_id": comment["user_id"]}
+                target = {
+                    "text": comment["message"],
+                    "owner_id": comment["user_id"],
+                    "hidden": comment.get("hidden", False),
+                }
 
         reporter = reporters.get(doc["reporter_id"])
 

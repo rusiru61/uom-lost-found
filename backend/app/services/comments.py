@@ -5,7 +5,12 @@ from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.comment import CommentCreate
 from app.schemas.item import ItemStatus
 from app.services.items import get_item_or_404
-from app.services.visibility import VISIBLE, ensure_item_visible, is_admin_id
+from app.services.visibility import (
+    VISIBLE,
+    ensure_item_visible,
+    is_admin_id,
+    is_hidden,
+)
 from app.utils.comment_mapper import map_comment
 from app.utils.pagination import build_page
 
@@ -16,7 +21,7 @@ async def create_comment(item_id: str, data: CommentCreate, user_id: str) -> dic
     item = await get_item_or_404(item_id)
 
     # No new comments from anyone else while an item is hidden
-    if item.get("hidden") and item["created_by"] != user_id:
+    if is_hidden(item) and item["created_by"] != user_id:
         raise NotFoundError("Item not found")
 
     if item["status"] == ItemStatus.RESOLVED.value and item["created_by"] != user_id:

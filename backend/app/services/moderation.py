@@ -5,6 +5,7 @@ from bson import ObjectId
 
 from app.db.database import db
 from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
+from app.schemas.report import ReportStatus, ReportTarget
 from app.services import admin_log, sessions
 from app.utils.admin import is_admin_user
 from app.utils.object_id import parse_object_id
@@ -17,6 +18,15 @@ async def _get_user_or_404(user_id: str) -> dict:
     if not user:
         raise NotFoundError("User not found")
     return user
+
+
+async def _set_posts_hidden(user_id: str, hidden: bool) -> None:
+    change = (
+        {"$set": {"owner_banned": True}} if hidden else {"$unset": {"owner_banned": ""}}
+    )
+    await db.items.update_many({"created_by": user_id}, change)
+    await db.listings.update_many({"seller_id": user_id}, change)
+    await db.comments.update_many({"user_id": user_id}, change)
 
 
 async def ban_user(user_id: str, admin_id: str, reason: str) -> dict:
@@ -35,6 +45,7 @@ async def ban_user(user_id: str, admin_id: str, reason: str) -> dict:
 
     # Ends every login and removes their push devices
     await sessions.revoke_all(user_id)
+    await _set_posts_hidden(user_id, True)
     await admin_log.record(admin_id, "ban_user", "user", user_id, reason=reason)
 
     return {"message": "User banned"}
@@ -52,6 +63,7 @@ async def unban_user(user_id: str, admin_id: str) -> dict:
 
     # A login that raced the ban must not come back to life
     await db.sessions.delete_many({"user_id": user_id})
+    await _set_posts_hidden(user_id, False)
     await admin_log.record(admin_id, "unban_user", "user", user_id)
 
     return {"message": "User unbanned"}
@@ -123,3 +135,44 @@ async def list_actions(*, page: int, page_size: int):
         for doc in docs
     ]
     return build_page(rows, page=page, page_size=page_size, total=total)
+
+
+async def restore_content(
+    target_type: ReportTarget, target_id: str, admin_id: str
+) -> dict:
+    """Undo an automatic hide and stop further reports from repeating it."""
+    collection = {
+        ReportTarget.ITEM: db.items,
+        ReportTarget.LISTING: db.listings,
+        ReportTarget.COMMENT: db.comments,
+    }[target_type]
+
+    doc = await collection.find_one({"_id": parse_object_id(target_id, "Content")})
+    if not doc:
+        raise NotFoundError("Content not found")
+
+    result = await collection.update_one(
+        {"_id": doc["_id"], "hidden": True},
+        {"$unset": {"hidden": ""}, "$set": {"report_cleared": True}},
+    )
+    if not result.modified_count:
+        raise BadRequestError("This isn't hidden.")
+
+    await db.reports.update_many(
+        {
+            "target_type": target_type.value,
+            "target_id": target_id,
+            "status": ReportStatus.OPEN.value,
+        },
+        {"$set": {"status": ReportStatus.DISMISSED.value}},
+    )
+    await admin_log.record(
+        admin_id,
+        f"restore_{target_type.value}",
+        target_type.value,
+        target_id,
+        owner_id=doc.get("created_by") or doc.get("seller_id") or doc.get("user_id"),
+        label=doc.get("title"),
+    )
+
+    return {"message": "Restored"}

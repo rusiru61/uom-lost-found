@@ -5,6 +5,7 @@ from fastapi import BackgroundTasks
 from pymongo.errors import DuplicateKeyError
 
 from app.db.database import db
+from app.services.visibility import is_hidden
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.chat import MessageCreate
 from app.schemas.listing import ListingStatus
@@ -189,7 +190,7 @@ async def start_conversation(
     )
 
     if not conversation:
-        if listing.get("hidden"):
+        if is_hidden(listing):
             raise NotFoundError("Listing not found")
         if listing["status"] == ListingStatus.SOLD.value:
             raise BadRequestError("This listing has been sold.")

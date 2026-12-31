@@ -5,6 +5,7 @@ from fastapi import BackgroundTasks
 
 from app.services import notifications
 from app.db.database import db
+from app.services.visibility import is_hidden
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.claim import ClaimCreate, ClaimStatus
 from app.schemas.item import ItemStatus
@@ -33,7 +34,7 @@ async def create_claim(
     if item["created_by"] == user_id:
         raise BadRequestError("Cannot claim your own item")
 
-    if item.get("hidden"):
+    if is_hidden(item):
         raise NotFoundError("Item not found")
 
     if item["status"] == ItemStatus.RESOLVED.value:

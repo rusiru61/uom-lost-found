@@ -1,4 +1,5 @@
 from app.schemas.item import ItemResponse
+from app.services.visibility import is_hidden
 
 
 def map_item(item: dict) -> ItemResponse:
@@ -14,5 +15,5 @@ def map_item(item: dict) -> ItemResponse:
         occurred_on=item.get("occurred_on"),
         created_by=item["created_by"],
         created_at=item["created_at"].isoformat(),
-        hidden=item.get("hidden", False),
+        hidden=is_hidden(item),
     )

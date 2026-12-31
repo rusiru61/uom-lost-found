@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.schemas.moderation import AdminAction, AdminUser, BanRequest
 from app.schemas.pagination import PaginatedResponse
-from app.schemas.report import AdminReport, ReportStatus
+from app.schemas.report import AdminReport, ReportStatus, ReportTarget
 from app.services import items as item_service
 from app.services import moderation as moderation_service
 from app.services import reports as report_service
@@ -75,3 +75,10 @@ async def list_actions(
     page_size: int = Query(default=20, ge=1, le=100),
 ):
     return await moderation_service.list_actions(page=page, page_size=page_size)
+
+
+@router.post("/content/{target_type}/{target_id}/restore")
+async def restore_content(
+    target_type: ReportTarget, target_id: str, admin_id: str = Depends(require_admin)
+):
+    return await moderation_service.restore_content(target_type, target_id, admin_id)

@@ -1,4 +1,4 @@
-"""Who may still see content that reports have hidden."""
+"""Who may still see content hidden by reports, or by its author's ban."""
 
 from bson import ObjectId
 
@@ -6,8 +6,13 @@ from app.db.database import db
 from app.exceptions import NotFoundError
 from app.utils.admin import is_admin_user
 
-# Add this to any query whose results the public sees
-VISIBLE = {"hidden": {"$ne": True}}
+# Add this to any query whose results the public sees. Two separate flags, so that
+# unbanning someone doesn't bring back what reports had hidden.
+VISIBLE = {"hidden": {"$ne": True}, "owner_banned": {"$ne": True}}
+
+
+def is_hidden(doc: dict) -> bool:
+    return bool(doc.get("hidden") or doc.get("owner_banned"))
 
 
 async def is_admin_id(user_id: str | None) -> bool:
@@ -18,7 +23,7 @@ async def is_admin_id(user_id: str | None) -> bool:
 
 
 async def ensure_item_visible(item: dict, viewer_id: str | None) -> None:
-    if not item.get("hidden"):
+    if not is_hidden(item):
         return
 
     if viewer_id:
@@ -34,7 +39,7 @@ async def ensure_item_visible(item: dict, viewer_id: str | None) -> None:
 
 
 async def ensure_listing_visible(listing: dict, viewer_id: str | None) -> None:
-    if not listing.get("hidden"):
+    if not is_hidden(listing):
         return
 
     if viewer_id == listing["seller_id"] or await is_admin_id(viewer_id):

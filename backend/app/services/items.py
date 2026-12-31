@@ -132,7 +132,10 @@ async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
     if data.occurred_on:
         changes["occurred_on"] = data.occurred_on.isoformat()
 
-    await db.items.update_one({"_id": item["_id"]}, {"$set": changes})
+    # Edited content is new content: reports can hide it again
+    await db.items.update_one(
+        {"_id": item["_id"]}, {"$set": changes, "$unset": {"report_cleared": ""}}
+    )
 
     return {"message": "Item updated successfully"}
 
@@ -211,7 +214,7 @@ async def set_item_image(item_id: str, file: UploadFile, user_id: str) -> dict:
 
     await db.items.update_one(
         {"_id": item["_id"]},
-        {"$set": {"image_url": image_url}},
+        {"$set": {"image_url": image_url}, "$unset": {"report_cleared": ""}},
     )
 
     return {"message": "Image uploaded successfully", "image_url": image_url}
