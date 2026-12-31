@@ -8,7 +8,10 @@ from app.db.database import db
 from app.exceptions import BadRequestError, NotFoundError
 from app.schemas.report import ReportCreate, ReportStatus, ReportTarget
 from app.services import admin_log, auto_hide, notifications
+from app.services.conversations import get_conversation_for_user
+from app.services.handover import get_participants
 from app.services.items import get_item_or_404
+from app.utils.messages import REMOVED_TEXT
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.utils.time import to_iso
@@ -22,6 +25,7 @@ async def _save_report(
     reporter_id: str,
     data: ReportCreate,
     background_tasks: BackgroundTasks,
+    extra: dict | None = None,
 ) -> dict:
     try:
         await db.reports.insert_one(
@@ -34,6 +38,7 @@ async def _save_report(
                 "details": data.details or None,
                 "status": ReportStatus.OPEN.value,
                 "created_at": datetime.now(UTC),
+                **(extra or {}),
             }
         )
     except DuplicateKeyError:
@@ -85,6 +90,86 @@ async def report_listing(listing_id: str, reporter_id: str, data: ReportCreate, 
     return await _save_report(
         ReportTarget.LISTING, listing_id, listing_id, reporter_id, data, background_tasks
     )
+
+
+async def report_message(
+    message_id: str,
+    reporter_id: str,
+    data: ReportCreate,
+    background_tasks: BackgroundTasks,
+) -> dict:
+    message = await db.messages.find_one(
+        {"_id": parse_object_id(message_id, "Message")}
+    )
+    if not message:
+        raise NotFoundError("Message not found")
+
+    # Only the two people in the chat may report what was said in it
+    if "conversation_id" in message:
+        parent_id = message["conversation_id"]
+        await get_conversation_for_user(parent_id, reporter_id)
+    else:
+        parent_id = message["item_id"]
+        await get_participants(parent_id, reporter_id)
+
+    if message["sender_id"] == reporter_id:
+        raise BadRequestError("You can't report your own message.")
+    if message.get("removed"):
+        raise BadRequestError("This message was already removed.")
+
+    # Keep a copy, so the admin sees it even if the chat is deleted
+    return await _save_report(
+        ReportTarget.MESSAGE,
+        message_id,
+        parent_id,
+        reporter_id,
+        data,
+        background_tasks,
+        extra={"snapshot": message["text"], "sender_id": message["sender_id"]},
+    )
+
+
+async def remove_message(message_id: str, admin_id: str) -> dict:
+    message = await db.messages.find_one(
+        {"_id": parse_object_id(message_id, "Message")}
+    )
+    if not message:
+        raise NotFoundError("Message not found")
+
+    result = await db.messages.update_one(
+        {"_id": message["_id"], "removed": {"$ne": True}},
+        {"$set": {"removed": True, "text": ""}},
+    )
+    if not result.modified_count:
+        raise BadRequestError("This message was already removed.")
+
+    # The inbox shows the latest message, so clear it there too
+    if "conversation_id" in message:
+        await db.conversations.update_one(
+            {
+                "_id": ObjectId(message["conversation_id"]),
+                "last_message_at": message["created_at"],
+            },
+            {"$set": {"last_message_text": REMOVED_TEXT}},
+        )
+
+    await db.reports.update_many(
+        {
+            "target_type": ReportTarget.MESSAGE.value,
+            "target_id": message_id,
+            "status": ReportStatus.OPEN.value,
+        },
+        {"$set": {"status": ReportStatus.ACTIONED.value}},
+    )
+    await admin_log.record(
+        admin_id,
+        "remove_message",
+        "message",
+        message_id,
+        owner_id=message["sender_id"],
+    )
+
+    return {"message": "Message removed"}
 
 
 async def list_reports(status: ReportStatus, *, page: int, page_size: int):
@@ -161,6 +246,8 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "owner_id": listing["seller_id"],
                     "hidden": listing.get("hidden", False),
                 }
+        elif doc["target_type"] == ReportTarget.MESSAGE.value:
+            target = {"text": doc["snapshot"], "owner_id": doc["sender_id"]}
         else:
             comment = comments.get(doc["target_id"])
             if comment:
