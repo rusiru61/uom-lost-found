@@ -46,9 +46,9 @@ function ListingCard({ listing }) {
           </div>
         )}
 
-        {sold && (
+        {(sold || listing.lent_out) && (
           <span className="absolute left-2 top-2 sm:left-3 sm:top-3">
-            <Badge status="sold">Sold</Badge>
+            <Badge status="sold">{sold ? "Sold" : "Lent out"}</Badge>
           </span>
         )}
 
@@ -61,7 +61,7 @@ function ListingCard({ listing }) {
 
       <div className="p-3 sm:p-5">
         <p className="text-base font-extrabold tracking-tight text-brand-600 sm:text-xl">
-          {formatPrice(listing.price)}
+          {listing.kind === "lend" ? "To borrow" : formatPrice(listing.price)}
         </p>
         <h3 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug tracking-tight sm:mt-1 sm:text-lg">
           {listing.title}

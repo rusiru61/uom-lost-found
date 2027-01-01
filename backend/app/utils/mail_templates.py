@@ -181,3 +181,23 @@ def expiry_warning_email(
         f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
     )
     return subject, html, text
+
+
+def loan_email(
+    name: str, headline: str, title: str, due: str, link: str
+) -> tuple[str, str, str]:
+    title = _one_line(title)
+    subject = f"{headline}: {title}"
+    text = (
+        f"Hi {name},\n\n{headline}: {title}\nReturn date: {due}\n{link}\n\n"
+        f"{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>{escape(headline)}: <strong>{escape(title)}</strong><br>"
+        f"Return date: {due}</p>"
+        f'<p><a href="{link}">Open the listing</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text

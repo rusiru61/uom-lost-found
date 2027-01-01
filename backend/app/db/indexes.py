@@ -181,6 +181,19 @@ async def create_indexes():
         [("room", 1), ("user_id", 1)], unique=True, name="one_receipt_per_reader"
     )
 
+    await db.loans.create_index(
+        [("listing_id", 1)],
+        unique=True,
+        partialFilterExpression={"active": True},
+        name="one_active_loan",
+    )
+    await db.loans.create_index(
+        [("listing_id", 1), ("borrower_id", 1)],
+        unique=True,
+        partialFilterExpression={"open": True},
+        name="one_open_request",
+    )
+
     await db.sessions.create_index("token_hash", unique=True)
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)
     await db.sessions.create_index("family_id")

@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.schemas.item import Location
 
@@ -41,6 +41,11 @@ class ListingStatus(str, Enum):
     SOLD = "sold"
 
 
+class ListingKind(str, Enum):
+    SALE = "sale"
+    LEND = "lend"
+
+
 class ListingSort(str, Enum):
     NEWEST = "newest"
     OLDEST = "oldest"
@@ -55,6 +60,13 @@ class ListingCreate(BaseModel):
     condition: ListingCondition
     price: int = Field(ge=0, le=MAX_PRICE)  # 0 means free
     location: Location
+    kind: ListingKind = ListingKind.SALE
+
+    @model_validator(mode="after")
+    def lending_is_free(self):
+        if self.kind == ListingKind.LEND:
+            self.price = 0
+        return self
 
 
 class ListingUpdate(ListingCreate):
@@ -79,3 +91,5 @@ class ListingResponse(BaseModel):
     seller_name: str | None = None
     created_at: str
     hidden: bool = False
+    kind: ListingKind = ListingKind.SALE
+    lent_out: bool = False

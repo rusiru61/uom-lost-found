@@ -13,7 +13,7 @@ import { listingPayload } from "../lib/listings";
 import { validateListing } from "../lib/validation";
 
 function CreateListing() {
-  useDocumentTitle("Sell something");
+  useDocumentTitle("Sell or lend");
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -23,6 +23,7 @@ function CreateListing() {
     category: LISTING_CATEGORIES[0],
     condition: "good",
     price: "",
+    kind: "sale",
     location: LOCATIONS[0],
   });
   const [image, setImage] = useState(null);
@@ -66,7 +67,7 @@ function CreateListing() {
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
-        Sell something
+        Sell or lend
       </h1>
       <p className="mt-2 text-muted">
         Books, calculators, hostel items. A clear photo helps it sell faster.
@@ -77,7 +78,7 @@ function CreateListing() {
         noValidate
         className="mt-8 space-y-5 rounded-card border border-line bg-white p-6 md:p-8"
       >
-        <ListingFields form={form} setForm={setForm} errors={errors} />
+        <ListingFields form={form} setForm={setForm} errors={errors} chooseKind />
 
         <ImagePicker onChange={setImage} />
 

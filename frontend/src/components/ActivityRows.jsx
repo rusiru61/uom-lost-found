@@ -81,7 +81,8 @@ export function MyListingRow({ listing }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{listing.title}</span>
         <span className="mt-0.5 block text-xs text-muted">
-          {formatPrice(listing.price)} · {conditionLabel(listing.condition)}
+          {listing.kind === "lend" ? "To borrow" : formatPrice(listing.price)} ·{" "}
+          {conditionLabel(listing.condition)}
         </span>
       </span>
 
