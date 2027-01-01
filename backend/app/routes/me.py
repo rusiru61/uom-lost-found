@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+
+from app.services import data_export as export_service
+from app.utils.rate_limit import limiter, user_or_ip
 
 from app.schemas.activity import ActivitySummary, MyClaimResponse, MyItemResponse
 from app.schemas.item import ItemStatus
@@ -72,3 +75,9 @@ async def my_listings(
         page=page,
         page_size=page_size,
     )
+
+
+@router.get("/export")
+@limiter.limit("5/hour", key_func=user_or_ip)
+async def export_my_data(request: Request, user_id: str = Depends(get_current_user)):
+    return await export_service.export_data(user_id)
