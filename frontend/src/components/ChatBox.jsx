@@ -35,6 +35,8 @@ function ChatBox({ chat, title = "Chat" }) {
     suspended,
     otherReadId,
     markRead,
+    typingName,
+    notifyTyping,
   } = chat;
 
   const [text, setText] = useState("");
@@ -171,6 +173,11 @@ function ChatBox({ chat, title = "Chat" }) {
         )}
       </div>
 
+      {/* Always present, so screen readers hear it and nothing jumps */}
+      <p aria-live="polite" className="mt-1 h-4 text-xs text-muted">
+        {typingName ? `${typingName} is typing...` : ""}
+      </p>
+
       {suspended ? (
         <p role="status" className="mt-3 rounded-2xl bg-cream px-4 py-3 text-sm">
           This account is suspended, so you can't send new messages.
@@ -182,7 +189,10 @@ function ChatBox({ chat, title = "Chat" }) {
             rows={2}
             maxLength={1000}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (e.target.value.trim()) notifyTyping?.();
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Write a message"
           />
