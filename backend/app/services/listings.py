@@ -221,7 +221,13 @@ async def _purge_listing(doc: dict) -> None:
 
 
 async def delete_listing(listing_id: str, user_id: str) -> dict:
-    await _purge_listing(await get_owned_listing(listing_id, user_id))
+    listing = await get_owned_listing(listing_id, user_id)
+
+    # Keep the record while someone else is holding the item
+    if await db.loans.find_one({"listing_id": listing_id, "status": "handed_over"}):
+        raise BadRequestError("Confirm the return before deleting this.")
+
+    await _purge_listing(listing)
     return {"message": "Listing deleted successfully"}
 
 

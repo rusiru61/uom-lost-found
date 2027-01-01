@@ -74,4 +74,45 @@ describe("LoanPanel", () => {
 
     expect(updateLoan).toHaveBeenCalledWith("n1", "approve");
   });
+
+  it("lets the owner mark an approved loan as handed over", async () => {
+    getLoans.mockResolvedValue([{ ...loan, status: "approved" }]);
+    updateLoan.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderPanel({ isOwner: true });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Mark as handed over" })
+    );
+
+    expect(updateLoan).toHaveBeenCalledWith("n1", "handover");
+  });
+
+  it("lets the borrower say it is back", async () => {
+    getLoans.mockResolvedValue([{ ...loan, status: "handed_over" }]);
+    updateLoan.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(
+      await screen.findByRole("button", { name: "I've returned it" })
+    );
+
+    expect(updateLoan).toHaveBeenCalledWith("n1", "returned");
+  });
+
+  it("lets the owner confirm the return", async () => {
+    getLoans.mockResolvedValue([
+      { ...loan, status: "handed_over", return_reported: true },
+    ]);
+    updateLoan.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderPanel({ isOwner: true });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Confirm return" })
+    );
+
+    expect(updateLoan).toHaveBeenCalledWith("n1", "confirm-return");
+  });
 });

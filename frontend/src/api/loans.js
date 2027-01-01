@@ -10,8 +10,18 @@ export async function requestLoan(listingId, data) {
   return response.data;
 }
 
-/** action is "approve", "decline" or "cancel" */
+/** action: approve, decline, cancel, handover, returned or confirm-return */
 export async function updateLoan(loanId, action) {
   const response = await api.patch(`/loans/${loanId}/${action}`);
+  return response.data;
+}
+
+export async function moveDueDate(loanId, dueOn) {
+  const response = await api.patch(`/loans/${loanId}/due`, { due_on: dueOn });
+  return response.data;
+}
+
+export async function getMyLoans() {
+  const response = await api.get("/me/loans");
   return response.data;
 }

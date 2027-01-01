@@ -4,6 +4,7 @@ import { ClipboardList, PackageSearch, Store } from "lucide-react";
 import { getMyClaims, getMyItems, getMySummary } from "../api/activity";
 import { MyClaimRow, MyListingRow } from "../components/ActivityRows";
 import MyItemEntry from "../components/MyItemEntry";
+import MyLoans from "../components/MyLoans";
 import PagedList from "../components/PagedList";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
@@ -19,6 +20,7 @@ const TABS = [
   { id: "posts", label: "My posts" },
   { id: "claims", label: "My claims" },
   { id: "listings", label: "My listings" },
+  { id: "loans", label: "Loans" },
   { id: "alerts", label: "Alerts" },
 ];
 
@@ -109,7 +111,7 @@ function MyActivity() {
         />
       </div>
 
-      <div className="mt-8 flex gap-2">
+      <div className="mt-8 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -129,7 +131,9 @@ function MyActivity() {
       </div>
 
       <div className="mt-5">
-        {tab === "alerts" ? (
+        {tab === "loans" ? (
+          <MyLoans />
+        ) : tab === "alerts" ? (
           <AlertsPanel unread={unreadAlerts} onRead={() => setUnreadAlerts(0)} />
         ) : tab === "listings" ? (
           <PagedList

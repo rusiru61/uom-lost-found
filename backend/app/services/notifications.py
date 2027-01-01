@@ -152,7 +152,7 @@ async def notify_expiry_warning(item: dict) -> None:
     )
 
 
-async def notify_loan(loan_id: str, actor_id: str) -> None:
+async def notify_loan(loan_id: str, actor_id: str, event: str | None = None) -> None:
     """Tell the other person. The borrower's message is never included."""
     loan = await db.loans.find_one({"_id": parse_object_id(loan_id, "Loan")})
     if not loan:
@@ -169,7 +169,11 @@ async def notify_loan(loan_id: str, actor_id: str) -> None:
         "approved": "You can borrow",
         "declined": "Request declined",
         "cancelled": "Loan cancelled",
-    }[loan["status"]]
+        "handed_over": "Marked as handed over",
+        "returned": "Return confirmed",
+        "return_reported": "The borrower says it's returned",
+        "due_moved": "New return date",
+    }[event or loan["status"]]
     path = f"/marketplace/{loan['listing_id']}"
     due = f"{date.fromisoformat(loan['due_on']):%d %b %Y}"
 
@@ -180,3 +184,25 @@ async def notify_loan(loan_id: str, actor_id: str) -> None:
         ),
     )
     await push.notify_user(to, headline, listing["title"], path)
+
+
+async def notify_loan_reminder(loan: dict, key: str) -> None:
+    listing = await db.listings.find_one(
+        {"_id": parse_object_id(loan["listing_id"], "Listing")}
+    )
+    if not listing:
+        return
+
+    headline = {"soon": "Due back soon", "today": "Due back today"}.get(key, "Overdue")
+    path = f"/marketplace/{loan['listing_id']}"
+    due = f"{date.fromisoformat(loan['due_on']):%d %b %Y}"
+
+    await _notify(
+        loan["borrower_id"],
+        lambda name: loan_email(
+            name, headline, listing["title"], due, f"{FRONTEND_URL}{path}"
+        ),
+    )
+    await push.notify_user(
+        loan["borrower_id"], headline, f"{listing['title']}, {due}", path
+    )

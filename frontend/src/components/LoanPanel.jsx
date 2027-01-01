@@ -4,21 +4,15 @@ import { Link } from "react-router-dom";
 import { getLoans, requestLoan, updateLoan } from "../api/loans";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../lib/errors";
+import { localDay } from "../lib/days";
 import { formatDate } from "../lib/format";
+import OwnerLoan from "./OwnerLoan";
 import Button from "./ui/Button";
 import { Field, Input, Textarea } from "./ui/Field";
 import { useToast } from "./ui/Toast";
 
 const CARD = "rounded-card border border-line bg-white p-6 md:p-8";
 const MAX_DAYS = 30;
-
-/** A date this many days from today, as YYYY-MM-DD in the visitor's own day. */
-function localDay(offset) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  const two = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-}
 
 /** Borrow requests on a lend listing: a form for visitors, a queue for the owner. */
 function LoanPanel({ listing, isOwner, onChanged }) {
@@ -100,30 +94,7 @@ function LoanPanel({ listing, isOwner, onChanged }) {
         ) : (
           <ul className="mt-4 space-y-3">
             {loans.map((loan) => (
-              <li key={loan.id} className="rounded-2xl border border-line p-4">
-                <p className="font-semibold">
-                  {loan.borrower_name ?? "A student"}, returning{" "}
-                  {formatDate(loan.due_on)}
-                </p>
-                {loan.message && (
-                  <p className="mt-1 whitespace-pre-line text-sm">{loan.message}</p>
-                )}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {loan.status === "requested" ? (
-                    <>
-                      {button(loan, "approve", "Approve", "Approved", "primary")}
-                      {button(loan, "decline", "Decline", "Declined")}
-                    </>
-                  ) : (
-                    <>
-                      <span className="self-center text-sm font-semibold text-found">
-                        Approved
-                      </span>
-                      {button(loan, "cancel", "Cancel loan", "Loan cancelled", "danger")}
-                    </>
-                  )}
-                </div>
-              </li>
+              <OwnerLoan key={loan.id} loan={loan} busy={busy} run={run} />
             ))}
           </ul>
         )}
@@ -132,13 +103,26 @@ function LoanPanel({ listing, isOwner, onChanged }) {
   }
 
   const mine = loans[0];
-  const waiting = mine && ["requested", "approved"].includes(mine.status);
+  const waiting =
+    mine && ["requested", "approved", "handed_over"].includes(mine.status);
 
   return (
     <section className={CARD}>
       <h2 className="text-xl font-bold tracking-tight">Borrow this</h2>
 
-      {waiting ? (
+      {waiting && mine.status === "handed_over" ? (
+        <div className="mt-3 space-y-3 text-sm">
+          <p>
+            You have it. {mine.due_on < localDay(0) ? "It was due on" : "Return it by"}{" "}
+            {formatDate(mine.due_on)}.
+          </p>
+          {mine.return_reported ? (
+            <p className="text-muted">Waiting for the owner to confirm the return.</p>
+          ) : (
+            button(mine, "returned", "I've returned it", "The owner has been told")
+          )}
+        </div>
+      ) : waiting ? (
         <div className="mt-3 space-y-3 text-sm">
           <p>
             {mine.status === "approved"
