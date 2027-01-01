@@ -45,6 +45,12 @@ async def ensure_listing_visible(listing: dict, viewer_id: str | None) -> None:
     if viewer_id == listing["seller_id"] or await is_admin_id(viewer_id):
         return
 
+    # A loan that's under way continues, and it's managed on this page
+    if viewer_id and await db.loans.find_one(
+        {"listing_id": str(listing["_id"]), "borrower_id": viewer_id, "open": True}
+    ):
+        return
+
     raise NotFoundError("Listing not found")
 
 

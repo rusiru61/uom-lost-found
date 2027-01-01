@@ -9,6 +9,7 @@ from app.db.database import db
 from app.schemas.claim import ClaimStatus
 from app.schemas.item import ItemStatus
 from app.services import notifications
+from app.services.loan_reminders import send_loan_reminders
 
 OPEN = [ItemStatus.LOST.value, ItemStatus.FOUND.value]
 # Brevo's free plan has a daily limit, so old items are warned in batches
@@ -93,8 +94,9 @@ async def _archive() -> int:
 
 async def run_daily_if_due() -> dict:
     if not await _claim_run():
-        return {"ran": False, "warned": 0, "archived": 0}
+        return {"ran": False, "warned": 0, "archived": 0, "reminded": 0}
 
     archived = await _archive()
     warned = await _send_warnings()
-    return {"ran": True, "warned": warned, "archived": archived}
+    reminded = await send_loan_reminders()
+    return {"ran": True, "warned": warned, "archived": archived, "reminded": reminded}

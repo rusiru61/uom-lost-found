@@ -9,6 +9,7 @@ from app.schemas.listing import (
     ListingStatus,
     ListingStatusUpdate,
     ListingUpdate,
+    ListingKind,
 )
 from app.schemas.pagination import PaginatedResponse
 from app.schemas.report import ReportCreate
@@ -38,6 +39,7 @@ async def get_listings(
     max_price: int | None = Query(default=None, ge=0),
     sort: ListingSort = ListingSort.NEWEST,
     search: str | None = Query(default=None, min_length=1),
+    kind: ListingKind | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ):
@@ -49,6 +51,7 @@ async def get_listings(
         sort=sort,
         search=search,
         seller_id=None,
+        kind=kind,
         page=page,
         page_size=page_size,
     )
