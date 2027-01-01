@@ -11,7 +11,7 @@ from app.config import (
     CLOUDINARY_CLOUD_NAME,
 )
 from app.exceptions import BadRequestError, UpstreamError
-from app.utils.images import heif_to_jpeg, is_heif
+from app.utils.images import heif_to_jpeg, is_heif, strip_metadata
 
 logger = logging.getLogger(__name__)
 
@@ -45,11 +45,12 @@ async def upload_image(file: UploadFile) -> str:
     if not _is_supported_image(data):
         raise BadRequestError("Use a JPEG, PNG, WebP or HEIC photo.")
 
-    if is_heif(data):
-        try:
-            data = await run_in_threadpool(heif_to_jpeg, data)
-        except ValueError:
-            raise BadRequestError("Couldn't read that photo. Try a JPEG or PNG instead.")
+    # Cloudinary keeps originals as uploaded, so hidden details are removed here
+    try:
+        convert = heif_to_jpeg if is_heif(data) else strip_metadata
+        data = await run_in_threadpool(convert, data)
+    except ValueError:
+        raise BadRequestError("Couldn't read that photo. Try a JPEG or PNG instead.")
 
     try:
         result = await run_in_threadpool(
