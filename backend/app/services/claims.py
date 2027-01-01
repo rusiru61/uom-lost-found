@@ -40,6 +40,9 @@ async def create_claim(
     if item["status"] == ItemStatus.RESOLVED.value:
         raise BadRequestError("Cannot claim a resolved item")
 
+    if item.get("archived"):
+        raise BadRequestError("This item is archived.")
+
     question = item.get("verification_question")
 
     if question and not data.answer:

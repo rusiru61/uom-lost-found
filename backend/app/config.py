@@ -65,6 +65,16 @@ def report_min_account_days() -> int:
     return int(os.getenv("REPORT_MIN_ACCOUNT_DAYS", "3"))
 
 
+def archive_after_days() -> int:
+    """Open items older than this are archived unless their owner renews them."""
+    return int(os.getenv("ARCHIVE_AFTER_DAYS", "60"))
+
+
+def archive_warning_days() -> int:
+    """The least notice an owner gets before their item is archived."""
+    return int(os.getenv("ARCHIVE_WARNING_DAYS", "7"))
+
+
 def admin_emails() -> set[str]:
     raw = os.getenv("ADMIN_EMAILS", "")
     return {e.strip().lower() for e in raw.split(",") if e.strip()}

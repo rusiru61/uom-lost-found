@@ -31,6 +31,7 @@ Then: open the **Casio calculator** item, browse the **marketplace**, and open *
 - **Saved searches and alerts:** save a search and get an in-app alert, plus an email or push notification, when a matching item is posted
 - Read receipts in both chats ("Seen"), which you can switch off
 - Typing indicators in chats with a live connection (not on the demo, which polls)
+- Open items are archived after 60 days, with a warning a week before and a one-click renew
 
 **Marketplace**
 - Listings with price (or free), condition, category, photo, search and filters; mark as sold or available
@@ -230,6 +231,7 @@ GitHub Actions runs, on every pull request: the backend tests against a real Mon
 - Someone already chatting with a banned user can still send messages but gets no reply.
 - Borrowing and lending items, English-only text (no Sinhala or Tamil), and a formal accessibility audit are not done.
 - No Content-Security-Policy yet: it needs careful testing with the wake-up frame, images and the API.
+- The daily job only runs while the API is awake, unless a scheduler calls it on an always-on host. Items can be archived late, never early. A warning counts as given even if the email fails to send.
 
 ## License
 

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { ClipboardList, PackageSearch, Store } from "lucide-react";
 
 import { getMyClaims, getMyItems, getMySummary } from "../api/activity";
-import { MyClaimRow, MyItemRow, MyListingRow } from "../components/ActivityRows";
+import { MyClaimRow, MyListingRow } from "../components/ActivityRows";
+import MyItemEntry from "../components/MyItemEntry";
 import PagedList from "../components/PagedList";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
@@ -164,7 +165,7 @@ function MyActivity() {
               key={`posts-${status}`}
               fetchPage={getMyItems}
               filter={status}
-              renderItem={(item) => <MyItemRow item={item} />}
+              renderItem={(item) => <MyItemEntry item={item} />}
               empty={
                 status ? (
                   <EmptyState

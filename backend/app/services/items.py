@@ -72,7 +72,7 @@ async def list_items(
     if date_from and date_to and date_from > date_to:
         raise BadRequestError("The start date must be before the end date.")
 
-    query: dict = {**VISIBLE}
+    query: dict = {**VISIBLE, "archived": {"$ne": True}}
 
     if location:
         query["location"] = location.value
@@ -218,3 +218,21 @@ async def set_item_image(item_id: str, file: UploadFile, user_id: str) -> dict:
     )
 
     return {"message": "Image uploaded successfully", "image_url": image_url}
+
+
+async def renew_item(item_id: str, user_id: str):
+    item = await get_owned_item(item_id, user_id)
+
+    if item["status"] == ItemStatus.RESOLVED.value:
+        raise BadRequestError("A resolved item can't be renewed.")
+    if not (item.get("archived") or item.get("expiry_warned_at")):
+        raise BadRequestError("This item doesn't need renewing yet.")
+
+    await db.items.update_one(
+        {"_id": item["_id"]},
+        {
+            "$set": {"renewed_at": datetime.now(UTC)},
+            "$unset": {"archived": "", "archived_at": "", "expiry_warned_at": ""},
+        },
+    )
+    return map_item(await get_item_or_404(item_id))
