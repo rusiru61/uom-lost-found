@@ -78,3 +78,8 @@ export async function resolveItem(itemId) {
   const response = await api.patch(`/items/${itemId}/resolve`);
   return response.data;
 }
+
+export async function renewItem(itemId) {
+  const response = await api.post(`/items/${itemId}/renew`);
+  return response.data;
+}

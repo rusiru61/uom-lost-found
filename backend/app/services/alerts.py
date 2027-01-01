@@ -179,7 +179,7 @@ async def list_alerts(user_id: str, *, page: int, page_size: int):
     # One query for every item on this page
     item_ids = [ObjectId(doc["item_id"]) for doc in docs]
     items = (
-        {str(i["_id"]): i async for i in db.items.find({"_id": {"$in": item_ids}, **VISIBLE})}
+        {str(i["_id"]): i async for i in db.items.find({"_id": {"$in": item_ids}, "archived": {"$ne": True}, **VISIBLE})}
         if item_ids
         else {}
     )

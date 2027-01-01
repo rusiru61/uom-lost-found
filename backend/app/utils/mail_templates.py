@@ -159,3 +159,25 @@ def content_hidden_email(name: str, what: str, link: str) -> tuple[str, str, str
         f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
     )
     return subject, html, text
+
+
+def expiry_warning_email(
+    name: str, title: str, days: int, link: str
+) -> tuple[str, str, str]:
+    title = _one_line(title)
+    subject = f"Still open? {title}"
+    text = (
+        f"Hi {name},\n\n"
+        f"Your post {title} will be archived in about {days} days. If it's still "
+        f"open, renew it on its page. Nothing gets deleted.\n{link}\n\n{_footer()}"
+    )
+    html = (
+        f"<p>Hi {escape(name)},</p>"
+        f"<p>Your post <strong>{escape(title)}</strong> will be archived in about "
+        f"{days} days. If it's still open, renew it on its page. Nothing gets "
+        "deleted.</p>"
+        f'<p><a href="{link}">Open your post</a></p>'
+        f'<p style="color:#6b6672;font-size:12px">You can turn these emails off in '
+        f'<a href="{FRONTEND_URL}/profile">your profile</a>.</p>'
+    )
+    return subject, html, text

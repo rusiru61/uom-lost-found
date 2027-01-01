@@ -100,3 +100,6 @@ class ItemResponse(BaseModel):
     created_at: str
     # Only the owner, admins and existing claimants ever receive a hidden one
     hidden: bool = False
+    archived: bool = False
+    # Set once the owner has been warned
+    archive_on: str | None = None

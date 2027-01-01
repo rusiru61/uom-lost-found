@@ -53,6 +53,11 @@ async def get_items(
     )
 
 
+@router.post("/{item_id}/renew")
+async def renew_item(item_id: str, user_id: str = Depends(get_current_user)):
+    return await item_service.renew_item(item_id, user_id)
+
+
 @router.get("/{item_id}", response_model=ItemResponse)
 async def get_item(
     item_id: str, viewer_id: str | None = Depends(get_optional_user)

@@ -21,6 +21,7 @@ import OwnerActions from "../components/OwnerActions";
 import { useAuth } from "../context/AuthContext";
 import HandoverCard from "../components/HandoverCard";
 import HiddenNotice from "../components/HiddenNotice";
+import RenewNotice from "../components/RenewNotice";
 import ChatPanel from "../components/ChatPanel";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { optimizedImage } from "../lib/images";
@@ -140,9 +141,16 @@ function ItemDetails() {
 
         <div className="flex flex-col rounded-card border border-line bg-white p-6 md:p-8">
           {item.hidden && <HiddenNotice />}
-          <div>
+          <div className="flex items-center gap-2">
             <Badge status={item.status} />
+            {item.archived && <Badge status="resolved">Archived</Badge>}
           </div>
+
+          {isOwner && (
+            <div className="mt-4 empty:hidden">
+              <RenewNotice item={item} onRenewed={setItem} />
+            </div>
+          )}
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight md:text-4xl">
             {item.title}
@@ -195,7 +203,7 @@ function ItemDetails() {
             <ChatPanel key={`chat-${itemId}`} itemId={itemId} />
           </div>
         )}
-        {!isOwner && (
+        {!isOwner && !item.archived && (
           <ClaimForm
             key={itemId}
             itemId={itemId}
