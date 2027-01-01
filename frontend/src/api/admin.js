@@ -70,3 +70,8 @@ export async function removeMessage(messageId) {
   const response = await api.delete(`/admin/messages/${messageId}`);
   return response.data;
 }
+
+export async function deleteUser(userId) {
+  const response = await api.delete(`/admin/users/${userId}`);
+  return response.data;
+}

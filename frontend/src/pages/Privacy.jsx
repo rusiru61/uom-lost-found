@@ -42,7 +42,9 @@ const SECTIONS = [
     points: [
       "Data is kept until you delete it or ask us to. Old items are archived, not deleted.",
       "You can download your data from your profile, and switch off emails, notifications and read receipts.",
-      "To have your account deleted, email us.",
+      "You can delete your account from your profile. Your posts, photos, claims and comments are removed, and your chat messages are blanked.",
+      "Reports and the admin log stay, without your name. A reported message is kept until an admin has handled it.",
+      "If you're suspended and want your account deleted, email us. We then keep a scrambled form of your email so it can't sign up again.",
     ],
   },
 ];

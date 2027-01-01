@@ -180,7 +180,7 @@ function ChatBox({ chat, title = "Chat" }) {
 
       {suspended ? (
         <p role="status" className="mt-3 rounded-2xl bg-cream px-4 py-3 text-sm">
-          This account is suspended, so you can't send new messages.
+          This account is no longer available, so you can't send new messages.
         </p>
       ) : (
         <form onSubmit={submit} className="mt-3 flex items-end gap-2">

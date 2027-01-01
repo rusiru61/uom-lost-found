@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { unbanUser } from "../api/admin";
+import { deleteUser, unbanUser } from "../api/admin";
 import { getErrorMessage } from "../lib/errors";
 import BanControl from "./BanControl";
 import Badge from "./ui/Badge";
@@ -10,6 +10,19 @@ import { useToast } from "./ui/Toast";
 function UserRow({ user, onChanged }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await deleteUser(user.id);
+      toast.success("Account deleted");
+      onChanged();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't delete this account."));
+      setBusy(false);
+    }
+  }
 
   async function unban() {
     setBusy(true);
@@ -37,9 +50,19 @@ function UserRow({ user, onChanged }) {
       {!user.is_admin && (
         <div className="mt-3 flex flex-wrap gap-2">
           {user.banned ? (
-            <Button size="sm" variant="secondary" disabled={busy} onClick={unban}>
-              Unban
-            </Button>
+            <>
+              <Button size="sm" variant="secondary" disabled={busy} onClick={unban}>
+                Unban
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={busy}
+                onClick={confirming ? remove : () => setConfirming(true)}
+              >
+                {confirming ? "Yes, delete for good" : "Delete account"}
+              </Button>
+            </>
           ) : (
             <BanControl userId={user.id} onChanged={onChanged} />
           )}

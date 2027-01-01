@@ -5,7 +5,7 @@ from fastapi import BackgroundTasks
 from pymongo.errors import DuplicateKeyError
 
 from app.db.database import db
-from app.services.visibility import is_banned, is_hidden
+from app.services.visibility import is_unavailable, is_hidden
 from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.chat import MessageCreate
 from app.schemas.listing import ListingStatus
@@ -90,7 +90,7 @@ async def _build_responses(docs: list[dict], user_id: str) -> list[dict]:
             {
                 "id": str(doc["_id"]),
                 "role": role,
-                "other_name": names.get(other_id),
+                "other_name": names.get(other_id, "Deleted user"),
                 "listing": (
                     {
                         "id": str(listing["_id"]),
@@ -127,8 +127,8 @@ async def _store_and_push(
         if sender_id == conversation["buyer_id"]
         else conversation["buyer_id"]
     )
-    if await is_banned(other_id):
-        raise ForbiddenError("This account is suspended.")
+    if await is_unavailable(other_id):
+        raise ForbiddenError("This account is no longer available.")
     room = room_key(conversation_id)
     now = datetime.now(UTC)
 
@@ -271,7 +271,7 @@ async def list_messages(
     return {
         "messages": [_map_message(doc) for doc in docs],
         "has_more": has_more,
-        "other_suspended": await is_banned(other_id),
+        "other_suspended": await is_unavailable(other_id),
         "other_read_id": await other_read_id(
             room_key(conversation_id), user_id, other_id
         ),

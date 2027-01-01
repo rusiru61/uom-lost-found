@@ -2,11 +2,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { banUser, unbanUser } from "../api/admin";
+import { banUser, unbanUser, deleteUser } from "../api/admin";
 import { renderWithProviders } from "../test/render";
 import UserRow from "./UserRow";
 
-vi.mock("../api/admin", () => ({ banUser: vi.fn(), unbanUser: vi.fn() }));
+vi.mock("../api/admin", () => ({ banUser: vi.fn(), unbanUser: vi.fn(), deleteUser: vi.fn() }));
 
 const person = { id: "u1", name: "Sam", email: "sam@example.com", banned: false };
 
@@ -47,5 +47,17 @@ describe("UserRow", () => {
     renderRow({ ...person, is_admin: true });
 
     expect(screen.queryByRole("button", { name: "Ban" })).not.toBeInTheDocument();
+  });
+
+  it("deletes a banned account only after confirming", async () => {
+    deleteUser.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderRow({ ...person, banned: true });
+
+    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(deleteUser).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Yes, delete for good" }));
+
+    expect(deleteUser).toHaveBeenCalledWith("u1");
   });
 });
