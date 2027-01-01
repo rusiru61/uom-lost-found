@@ -7,7 +7,7 @@ from app.services import admin_log
 from app.services.visibility import VISIBLE, ensure_item_visible
 from app.exceptions import BadRequestError, ForbiddenError, NotFoundError
 from app.schemas.item import ItemCreate, ItemSort, ItemStatus, ItemUpdate, Location
-from app.utils.cloudinary import upload_image
+from app.utils.cloudinary import delete_image, upload_image
 from app.utils.item_mapper import map_item
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
@@ -143,6 +143,7 @@ async def update_item(item_id: str, data: ItemUpdate, user_id: str) -> dict:
 async def _purge_item(item: dict) -> None:
     item_id = str(item["_id"])
 
+    await delete_image(item.get("image_url"))
     await db.claims.delete_many({"item_id": item_id})
     await db.comments.delete_many({"item_id": item_id})
     await db.messages.delete_many({"item_id": item_id})
@@ -216,6 +217,7 @@ async def set_item_image(item_id: str, file: UploadFile, user_id: str) -> dict:
         {"_id": item["_id"]},
         {"$set": {"image_url": image_url}, "$unset": {"report_cleared": ""}},
     )
+    await delete_image(item.get("image_url"))  # the photo it replaced
 
     return {"message": "Image uploaded successfully", "image_url": image_url}
 

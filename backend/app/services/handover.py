@@ -2,7 +2,7 @@ from app.db.database import db
 from app.exceptions import ForbiddenError, NotFoundError
 from app.schemas.claim import ClaimStatus
 from app.services.items import get_item_or_404
-from app.services.profile import get_user_or_404
+from bson import ObjectId
 
 
 async def get_participants(item_id: str, user_id: str) -> dict:
@@ -30,7 +30,8 @@ async def get_participants(item_id: str, user_id: str) -> dict:
 
 async def get_handover(item_id: str, user_id: str) -> dict:
     parties = await get_participants(item_id, user_id)
-    other = await get_user_or_404(parties["other_id"])
+    other = await db.users.find_one({"_id": ObjectId(parties["other_id"])})
+    other = other or {"name": "Deleted user"}
 
     return {
         "your_role": parties["role"],

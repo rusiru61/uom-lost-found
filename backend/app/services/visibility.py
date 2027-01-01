@@ -58,3 +58,9 @@ async def is_banned(user_id: str) -> bool:
     return bool(
         await db.users.find_one({"_id": ObjectId(user_id), "banned": True}, {"_id": 1})
     )
+
+
+async def is_unavailable(user_id: str) -> bool:
+    """Banned or deleted: nobody can send them anything."""
+    user = await db.users.find_one({"_id": ObjectId(user_id)}, {"banned": 1})
+    return not user or bool(user.get("banned"))

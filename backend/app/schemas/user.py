@@ -70,3 +70,7 @@ class PasswordReset(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=20, max_length=200)
+
+
+class AccountDelete(BaseModel):
+    password: str

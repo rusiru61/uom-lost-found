@@ -142,7 +142,14 @@ async def remove_message(message_id: str, admin_id: str) -> dict:
         {"_id": message["_id"], "removed": {"$ne": True}},
         {"$set": {"removed": True, "text": ""}},
     )
-    if not result.modified_count:
+    # A deleted account's messages are already blank, but their reports still
+    # need closing
+    open_report = {
+        "target_type": ReportTarget.MESSAGE.value,
+        "target_id": message_id,
+        "status": ReportStatus.OPEN.value,
+    }
+    if not result.modified_count and not await db.reports.find_one(open_report):
         raise BadRequestError("This message was already removed.")
 
     # The inbox shows the latest message, so clear it there too
@@ -259,7 +266,10 @@ async def list_reports(status: ReportStatus, *, page: int, page_size: int):
                     "hidden": listing.get("hidden", False),
                 }
         elif doc["target_type"] == ReportTarget.MESSAGE.value:
-            target = {"text": doc["snapshot"], "owner_id": doc["sender_id"]}
+            target = {
+                "text": doc.get("snapshot", "Message erased"),
+                "owner_id": doc["sender_id"],
+            }
         else:
             comment = comments.get(doc["target_id"])
             if comment:

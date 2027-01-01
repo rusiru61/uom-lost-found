@@ -16,7 +16,7 @@ from app.schemas.listing import (
     ListingUpdate,
     ListingKind,
 )
-from app.utils.cloudinary import upload_image
+from app.utils.cloudinary import delete_image, upload_image
 from app.utils.object_id import parse_object_id
 from app.utils.pagination import build_page
 from app.utils.time import to_iso
@@ -210,6 +210,7 @@ async def _purge_listing(doc: dict) -> None:
         await db.messages.delete_many({"conversation_id": {"$in": conversation_ids}})
         await db.conversations.delete_many({"listing_id": listing_id})
 
+    await delete_image(doc.get("image_url"))
     await db.loans.delete_many({"listing_id": listing_id})
     await db.listings.delete_one({"_id": doc["_id"]})
 
@@ -254,5 +255,6 @@ async def set_listing_image(listing_id: str, file: UploadFile, user_id: str) -> 
         {"_id": doc["_id"]},
         {"$set": {"image_url": image_url}, "$unset": {"report_cleared": ""}},
     )
+    await delete_image(doc.get("image_url"))  # the photo it replaced
 
     return {"message": "Image uploaded successfully", "image_url": image_url}
