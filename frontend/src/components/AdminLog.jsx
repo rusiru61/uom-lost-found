@@ -8,6 +8,7 @@ import EmptyState from "./ui/EmptyState";
 const LABELS = {
   ban_user: "Banned a user",
   unban_user: "Unbanned a user",
+  delete_user: "Deleted a banned account",
   remove_item: "Removed an item",
   remove_listing: "Removed a listing",
   remove_comment: "Removed a comment",

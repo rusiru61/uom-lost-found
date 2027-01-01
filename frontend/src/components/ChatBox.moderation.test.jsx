@@ -34,7 +34,7 @@ describe("ChatBox moderation", () => {
   it("replaces the message box when the other account is suspended", () => {
     renderWithProviders(<ChatBox chat={{ ...chat, suspended: true }} />);
 
-    expect(screen.getByText(/This account is suspended/)).toBeInTheDocument();
+    expect(screen.getByText(/This account is no longer available/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 });

@@ -14,3 +14,8 @@ export async function getMyData() {
   const response = await api.get("/me/export");
   return response.data;
 }
+
+export async function deleteAccount(password) {
+  const response = await api.post("/me/delete", { password });
+  return response.data;
+}

@@ -11,6 +11,7 @@ from app.utils.mail_templates import reset_email, verification_email
 from app.utils.mailer import send_email
 from app.utils.object_id import parse_object_id
 from app.utils.security import hash_password, verify_password
+from app.utils.email_block import is_blocked
 
 
 def _normalize_email(email: str) -> str:
@@ -49,6 +50,9 @@ async def register_user(data: UserRegister) -> dict:
     email = _normalize_email(data.email)
     _check_domain(email)
     verify = email_verification_required()
+
+    if await is_blocked(email):
+        raise BadRequestError("This email can't be used to sign up.")
 
     existing = await db.users.find_one({"email": email})
 

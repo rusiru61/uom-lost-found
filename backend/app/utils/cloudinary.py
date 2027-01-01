@@ -35,6 +35,30 @@ def _is_supported_image(data: bytes) -> bool:
     )
 
 
+def public_id(url: str) -> str | None:
+    """"…/image/upload/v1/uom-lost-found/abc.jpg" -> "uom-lost-found/abc"."""
+    if "res.cloudinary.com" not in url or "/upload/" not in url:
+        return None
+    path = url.split("/upload/", 1)[1]
+    first, _, rest = path.partition("/")
+    if rest and first.startswith("v") and first[1:].isdigit():
+        path = rest
+    return path.rsplit(".", 1)[0]
+
+
+async def delete_image(url: str | None) -> None:
+    """Best effort: a Cloudinary outage mustn't stop the post being deleted."""
+    image_id = public_id(url) if url else None
+    if not image_id:
+        return
+    try:
+        await run_in_threadpool(
+            lambda: cloudinary.uploader.destroy(image_id, invalidate=True)
+        )
+    except Exception:
+        logger.exception("Couldn't delete the photo %s", url)
+
+
 async def upload_image(file: UploadFile) -> str:
     # Read one byte past the limit so oversized files are detected cheaply
     data = await file.read(MAX_IMAGE_BYTES + 1)

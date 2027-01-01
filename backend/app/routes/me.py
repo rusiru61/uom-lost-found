@@ -12,6 +12,8 @@ from app.schemas.user import ProfileResponse, ProfileUpdate
 from app.services import profile as profile_service
 from app.schemas.listing import ListingResponse, ListingSort, ListingStatus
 from app.services import listings as listing_service
+from app.schemas.user import AccountDelete
+from app.services import account as account_service
 
 router = APIRouter(prefix="/me", tags=["My activity"])
 
@@ -81,3 +83,13 @@ async def my_listings(
 @limiter.limit("5/hour", key_func=user_or_ip)
 async def export_my_data(request: Request, user_id: str = Depends(get_current_user)):
     return await export_service.export_data(user_id)
+
+
+@router.post("/delete")
+@limiter.limit("5/hour", key_func=user_or_ip)
+async def delete_my_account(
+    request: Request,
+    data: AccountDelete,
+    user_id: str = Depends(get_current_user),
+):
+    return await account_service.delete_own_account(user_id, data.password)

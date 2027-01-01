@@ -8,6 +8,7 @@ from app.services import moderation as moderation_service
 from app.services import reports as report_service
 from app.utils.admin import require_admin
 from app.services import listings as listing_service
+from app.services import account as account_service
 
 router = APIRouter(
     prefix="/admin",
@@ -87,3 +88,8 @@ async def restore_content(
 @router.delete("/messages/{message_id}")
 async def remove_message(message_id: str, admin_id: str = Depends(require_admin)):
     return await report_service.remove_message(message_id, admin_id)
+
+
+@router.delete("/users/{user_id}")
+async def delete_banned_user(user_id: str, admin_id: str = Depends(require_admin)):
+    return await account_service.admin_delete_banned(user_id, admin_id)

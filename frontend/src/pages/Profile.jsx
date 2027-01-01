@@ -14,6 +14,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { logoutEverywhere } from "../api/auth";
 import PushSettings from "../components/PushSettings";
 import DataExport from "../components/DataExport";
+import DeleteAccount from "../components/DeleteAccount"
 
 function Profile() {
   useDocumentTitle("Profile");
@@ -225,6 +226,7 @@ function Profile() {
 
       <PushSettings />
       <DataExport />
+      <DeleteAccount />
 
       {profile.is_admin && (
         <div className="mt-6 flex justify-center">

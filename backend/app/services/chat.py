@@ -6,7 +6,7 @@ from app.db.database import db
 from app.schemas.chat import MessageCreate
 from app.services import notifications
 from app.services.handover import get_participants
-from app.services.visibility import is_banned
+from app.services.visibility import is_unavailable
 from app.exceptions import ForbiddenError
 from app.utils.chat_manager import chat_manager
 from app.utils.messages import message_content
@@ -39,8 +39,8 @@ async def send_message(
 ) -> dict:
     parties = await get_participants(item_id, user_id)
     other_id = parties["other_id"]
-    if await is_banned(other_id):
-        raise ForbiddenError("This account is suspended.")
+    if await is_unavailable(other_id):
+        raise ForbiddenError("This account is no longer available.")
     now = datetime.now(UTC)
 
     other_online = await chat_manager.is_online(item_id, other_id)
@@ -99,6 +99,6 @@ async def list_messages(
     return {
         "messages": [_map_message(doc) for doc in docs],
         "has_more": has_more,
-        "other_suspended": await is_banned(parties["other_id"]),
+        "other_suspended": await is_unavailable(parties["other_id"]),
         "other_read_id": await other_read_id(item_id, user_id, parties["other_id"]),
     }
