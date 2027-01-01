@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 
@@ -8,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import CORS_ORIGINS, REDIS_URL
 
 from app.utils.chat_manager import chat_manager
+from app.utils.scheduler import daily_task_loop
 from app.utils.rate_limit import limiter
 from app.db.database import close_db, db, init_db
 from app.db.indexes import create_indexes
@@ -27,6 +29,7 @@ from app.routes.alerts import router as alerts_router
 from app.routes.push import router as push_router
 from app.routes.messages import router as messages_router
 from app.routes.receipts import router as receipts_router
+from app.routes.tasks import router as tasks_router
 
 
 @asynccontextmanager
@@ -35,9 +38,14 @@ async def lifespan(app: FastAPI):
     if os.getenv("TESTING") != "true" or os.getenv("CREATE_INDEXES") == "true":
         await create_indexes()
     await chat_manager.start(REDIS_URL)
+    daily = None
+    if os.getenv("TESTING") != "true" and os.getenv("DAILY_TASKS_IN_APP") != "false":
+        daily = asyncio.create_task(daily_task_loop())
     try:
         yield
     finally:
+        if daily:
+            daily.cancel()
         await chat_manager.stop()
         close_db()
 
@@ -82,6 +90,7 @@ app.include_router(alerts_router)
 app.include_router(push_router)
 app.include_router(messages_router)
 app.include_router(receipts_router)
+app.include_router(tasks_router)
 
 
 @app.get("/")

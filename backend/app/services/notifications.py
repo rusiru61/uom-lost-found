@@ -1,6 +1,7 @@
 import logging
 
 from app.config import FRONTEND_URL
+from app.config import archive_warning_days
 from app.db.database import db
 from app.utils.mail_templates import (
     chat_message_email,
@@ -8,6 +9,7 @@ from app.utils.mail_templates import (
     claim_received_email,
     claim_rejected_email,
     content_hidden_email,
+    expiry_warning_email,
     saved_search_match_email,
 )
 from app.utils.mailer import send_email
@@ -131,3 +133,18 @@ async def notify_content_hidden(target_type: str, target_id: str) -> None:
         lambda name: content_hidden_email(name, what, f"{FRONTEND_URL}{path}"),
     )
     await push.notify_user(owner_id, "Hidden while we check it", what, path)
+
+
+async def notify_expiry_warning(item: dict) -> None:
+    path = f"/items/{item['_id']}"
+    days = archive_warning_days()
+
+    await _notify(
+        item["created_by"],
+        lambda name: expiry_warning_email(
+            name, item["title"], days, f"{FRONTEND_URL}{path}"
+        ),
+    )
+    await push.notify_user(
+        item["created_by"], "Renew your post?", item["title"], path
+    )
