@@ -6,7 +6,7 @@ from fastapi import UploadFile
 from app.db.database import db
 from app.services import admin_log
 from app.services.visibility import VISIBLE, ensure_listing_visible, is_hidden
-from app.exceptions import ForbiddenError, NotFoundError
+from app.exceptions import ForbiddenError, NotFoundError, BadRequestError
 from app.schemas.item import Location
 from app.schemas.listing import (
     ListingCategory,
@@ -14,6 +14,7 @@ from app.schemas.listing import (
     ListingSort,
     ListingStatus,
     ListingUpdate,
+    ListingKind,
 )
 from app.utils.cloudinary import upload_image
 from app.utils.object_id import parse_object_id
@@ -42,6 +43,8 @@ def _map_listing(doc: dict, seller_name: str | None) -> dict:
         "seller_id": doc["seller_id"],
         "seller_name": seller_name,
         "hidden": is_hidden(doc),
+        "kind": doc.get("kind", ListingKind.SALE.value),
+        "lent_out": doc.get("lent_out", False),
         "created_at": to_iso(doc["created_at"]),
     }
 
@@ -79,6 +82,7 @@ async def create_listing(data: ListingCreate, user_id: str) -> dict:
             "category": data.category.value,
             "condition": data.condition.value,
             "price": data.price,
+            "kind": data.kind.value,
             "location": data.location.value,
             "status": ListingStatus.ACTIVE.value,
             "image_url": None,
@@ -102,11 +106,16 @@ async def list_listings(
     sort: ListingSort,
     search: str | None,
     seller_id: str | None,
+    kind: ListingKind | None = None,
     page: int,
     page_size: int,
 ):
     query: dict = {}
 
+    if kind == ListingKind.LEND:
+        query["kind"] = kind.value
+    elif kind == ListingKind.SALE:
+        query["kind"] = {"$ne": ListingKind.LEND.value}  # older ones have none
     if category:
         query["category"] = category.value
     if location:
@@ -165,7 +174,8 @@ async def update_listing(listing_id: str, data: ListingUpdate, user_id: str) -> 
                 "description": data.description,
                 "category": data.category.value,
                 "condition": data.condition.value,
-                "price": data.price,
+                # Sale or lend is fixed when posted, and lending stays free
+                "price": 0 if doc.get("kind") == ListingKind.LEND.value else data.price,
                 "location": data.location.value,
             }
         },
@@ -176,6 +186,9 @@ async def update_listing(listing_id: str, data: ListingUpdate, user_id: str) -> 
 
 async def set_status(listing_id: str, status: ListingStatus, user_id: str) -> dict:
     doc = await get_owned_listing(listing_id, user_id)
+
+    if status == ListingStatus.SOLD and doc.get("kind") == ListingKind.LEND.value:
+        raise BadRequestError("Something you lend can't be marked as sold.")
 
     await db.listings.update_one(
         {"_id": doc["_id"]}, {"$set": {"status": status.value}}
@@ -197,6 +210,7 @@ async def _purge_listing(doc: dict) -> None:
         await db.messages.delete_many({"conversation_id": {"$in": conversation_ids}})
         await db.conversations.delete_many({"listing_id": listing_id})
 
+    await db.loans.delete_many({"listing_id": listing_id})
     await db.listings.delete_one({"_id": doc["_id"]})
 
     # Reports about a listing that's gone are settled

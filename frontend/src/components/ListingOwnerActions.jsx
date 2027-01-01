@@ -75,10 +75,12 @@ function ListingOwnerActions({ listing, onChanged }) {
             Edit
           </Button>
 
-          <Button variant="secondary" size="sm" disabled={busy} onClick={toggleSold}>
-            {sold ? <RotateCcw size={16} /> : <CheckCircle2 size={16} />}
-            {sold ? "Mark as available" : "Mark as sold"}
-          </Button>
+          {listing.kind !== "lend" && (
+            <Button variant="secondary" size="sm" disabled={busy} onClick={toggleSold}>
+              {sold ? <RotateCcw size={16} /> : <CheckCircle2 size={16} />}
+              {sold ? "Mark as available" : "Mark as sold"}
+            </Button>
+          )}
 
           <Button variant="danger" size="sm" onClick={() => setConfirmingDelete(true)}>
             <Trash2 size={16} />

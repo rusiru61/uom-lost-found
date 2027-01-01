@@ -8,9 +8,22 @@ import EmptyState, { ErrorState } from "../components/ui/EmptyState";
 import { Input, Select } from "../components/ui/Field";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { LISTING_CATEGORIES, LISTING_SORTS, LOCATIONS } from "../lib/constants";
+import { chip } from "../lib/chip";
 
 const PAGE_SIZE = 12;
-const EMPTY = { search: "", category: "", location: "", maxPrice: "", sort: "newest" };
+const EMPTY = {
+  kind: "",
+  search: "",
+  category: "",
+  location: "",
+  maxPrice: "",
+  sort: "newest",
+};
+const KINDS = [
+  { value: "", label: "All" },
+  { value: "sale", label: "For sale" },
+  { value: "lend", label: "To borrow" },
+];
 
 function Marketplace() {
   useDocumentTitle("Marketplace");
@@ -32,6 +45,7 @@ function Marketplace() {
       setError(false);
 
       const params = { page, page_size: PAGE_SIZE, sort: applied.sort };
+      if (applied.kind) params.kind = applied.kind;
       if (applied.search.trim()) params.search = applied.search.trim();
       if (applied.category) params.category = applied.category;
       if (applied.location) params.location = applied.location;
@@ -58,6 +72,7 @@ function Marketplace() {
   }, [applied, page, reloadKey]);
 
   const hasFilters =
+    applied.kind ||
     applied.search ||
     applied.category ||
     applied.location ||
@@ -101,6 +116,20 @@ function Marketplace() {
           </p>
         </div>
         <Button to="/marketplace/new">Sell something</Button>
+      </div>
+
+      <div className="mb-4 flex gap-2">
+        {KINDS.map((k) => (
+          <button
+            key={k.value}
+            type="button"
+            aria-pressed={draft.kind === k.value}
+            onClick={() => updateSelect("kind", k.value)}
+            className={chip(draft.kind === k.value)}
+          >
+            {k.label}
+          </button>
+        ))}
       </div>
 
       <form

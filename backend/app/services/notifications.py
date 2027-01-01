@@ -1,3 +1,4 @@
+from datetime import date
 import logging
 
 from app.config import FRONTEND_URL
@@ -10,6 +11,7 @@ from app.utils.mail_templates import (
     claim_rejected_email,
     content_hidden_email,
     expiry_warning_email,
+    loan_email,
     saved_search_match_email,
 )
 from app.utils.mailer import send_email
@@ -148,3 +150,33 @@ async def notify_expiry_warning(item: dict) -> None:
     await push.notify_user(
         item["created_by"], "Renew your post?", item["title"], path
     )
+
+
+async def notify_loan(loan_id: str, actor_id: str) -> None:
+    """Tell the other person. The borrower's message is never included."""
+    loan = await db.loans.find_one({"_id": parse_object_id(loan_id, "Loan")})
+    if not loan:
+        return
+    listing = await db.listings.find_one(
+        {"_id": parse_object_id(loan["listing_id"], "Listing")}
+    )
+    if not listing:
+        return
+
+    to = loan["owner_id"] if actor_id == loan["borrower_id"] else loan["borrower_id"]
+    headline = {
+        "requested": "Someone wants to borrow",
+        "approved": "You can borrow",
+        "declined": "Request declined",
+        "cancelled": "Loan cancelled",
+    }[loan["status"]]
+    path = f"/marketplace/{loan['listing_id']}"
+    due = f"{date.fromisoformat(loan['due_on']):%d %b %Y}"
+
+    await _notify(
+        to,
+        lambda name: loan_email(
+            name, headline, listing["title"], due, f"{FRONTEND_URL}{path}"
+        ),
+    )
+    await push.notify_user(to, headline, listing["title"], path)

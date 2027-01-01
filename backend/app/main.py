@@ -30,6 +30,7 @@ from app.routes.push import router as push_router
 from app.routes.messages import router as messages_router
 from app.routes.receipts import router as receipts_router
 from app.routes.tasks import router as tasks_router
+from app.routes.loans import router as loans_router
 
 
 @asynccontextmanager
@@ -91,6 +92,7 @@ app.include_router(push_router)
 app.include_router(messages_router)
 app.include_router(receipts_router)
 app.include_router(tasks_router)
+app.include_router(loans_router)
 
 
 @app.get("/")

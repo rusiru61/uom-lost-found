@@ -23,6 +23,7 @@ import { conditionLabel, formatDate, formatPrice } from "../lib/format";
 import { optimizedImage } from "../lib/images";
 import ContactSeller from "../components/ContactSeller";
 import HiddenNotice from "../components/HiddenNotice";
+import LoanPanel from "../components/LoanPanel";
 
 function DetailRow({ icon: Icon, children }) {
   return (
@@ -109,6 +110,7 @@ function ListingDetails() {
 
   const isOwner = !!userId && listing.seller_id === userId;
   const sold = listing.status === "sold";
+  const lend = listing.kind === "lend";
 
   return (
     <div className="space-y-6">
@@ -137,8 +139,8 @@ function ListingDetails() {
 
         <div className="rounded-card border border-line bg-white p-6 md:p-8">
           {listing.hidden && <HiddenNotice />}
-          <Badge status={sold ? "sold" : "active"}>
-            {sold ? "Sold" : "Available"}
+          <Badge status={sold || listing.lent_out ? "sold" : "active"}>
+            {sold ? "Sold" : listing.lent_out ? "Lent out" : "Available"}
           </Badge>
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight md:text-4xl">
@@ -146,7 +148,7 @@ function ListingDetails() {
           </h1>
 
           <p className="mt-2 text-3xl font-extrabold tracking-tight text-brand-600">
-            {formatPrice(listing.price)}
+            {lend ? "Free to borrow" : formatPrice(listing.price)}
           </p>
 
           <ul className="mt-5 space-y-3">
@@ -155,7 +157,7 @@ function ListingDetails() {
             </DetailRow>
             <DetailRow icon={MapPin}>Pickup: {listing.location}</DetailRow>
             <DetailRow icon={User}>
-              Sold by {listing.seller_name ?? "a student"}
+              {lend ? "Lent by" : "Sold by"} {listing.seller_name ?? "a student"}
             </DetailRow>
             <DetailRow icon={CalendarDays}>
               Posted {formatDate(listing.created_at)}
@@ -177,6 +179,14 @@ function ListingDetails() {
         </div>
       </div>
 
+      {lend && (
+        <LoanPanel
+          key={`loans-${listingId}`}
+          listing={listing}
+          isOwner={isOwner}
+          onChanged={refresh}
+        />
+      )}
       {!isOwner && <ContactSeller key={listingId} listing={listing} />}
       {isOwner && <ListingOwnerActions listing={listing} onChanged={refresh} />}
     </div>

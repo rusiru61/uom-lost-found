@@ -1,12 +1,34 @@
 import { CONDITIONS, LISTING_CATEGORIES, LOCATIONS } from "../lib/constants";
 import { Field, Input, Select, Textarea } from "./ui/Field";
 
-function ListingFields({ form, setForm, errors = {} }) {
+function ListingFields({ form, setForm, errors = {}, chooseKind = false }) {
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const lend = form.kind === "lend";
+
   return (
     <>
+      {chooseKind && (
+        <Field label="What do you want to do?" htmlFor="kind">
+          <Select
+            id="kind"
+            value={form.kind}
+            onChange={(e) =>
+              // Lending is free; going back to selling asks for the price again
+              setForm((f) => ({
+                ...f,
+                kind: e.target.value,
+                price: e.target.value === "lend" ? "0" : "",
+              }))
+            }
+          >
+            <option value="sale">Sell it or give it away</option>
+            <option value="lend">Lend it for free</option>
+          </Select>
+        </Field>
+      )}
+
       <Field label="Title" htmlFor="title" error={errors.title}>
         <Input
           id="title"
@@ -51,23 +73,25 @@ function ListingFields({ form, setForm, errors = {} }) {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field
-          label="Price (Rs)"
-          htmlFor="price"
-          error={errors.price}
-          hint="Enter 0 to give it away for free."
-        >
-          <Input
-            id="price"
-            type="number"
-            inputMode="numeric"
-            min="0"
-            step="1"
-            placeholder="1500"
-            value={form.price}
-            onChange={set("price")}
-          />
-        </Field>
+        {!lend && (
+          <Field
+            label="Price (Rs)"
+            htmlFor="price"
+            error={errors.price}
+            hint="Enter 0 to give it away for free."
+          >
+            <Input
+              id="price"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              step="1"
+              placeholder="1500"
+              value={form.price}
+              onChange={set("price")}
+            />
+          </Field>
+        )}
 
         <Field label="Pickup location" htmlFor="location">
           <Select id="location" value={form.location} onChange={set("location")}>

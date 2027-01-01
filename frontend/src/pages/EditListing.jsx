@@ -45,6 +45,7 @@ function EditListing() {
           category: data.category,
           condition: data.condition,
           price: String(data.price),
+          kind: data.kind ?? "sale",
           location: data.location,
         });
       })
