@@ -1,14 +1,19 @@
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 
+from bson import ObjectId
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.config import CORS_ORIGINS
+from app.db.database import db
 from app.exceptions import AppError
 from app.utils.auth import authenticate
 from app.utils.chat_manager import CLOSE_NOT_ALLOWED, chat_manager
 
 AUTH_TIMEOUT_SECONDS = 5
+# Browsers send at most one "typing" every 2 seconds; this allows a little jitter
+TYPING_INTERVAL_SECONDS = 1.5
 
 
 async def _authenticate(
@@ -42,6 +47,12 @@ async def _authenticate(
     return user_id, token
 
 
+async def _first_name(user_id: str) -> str:
+    user = await db.users.find_one({"_id": ObjectId(user_id)}, {"name": 1})
+    words = (user or {}).get("name", "").split()
+    return words[0] if words else "Someone"
+
+
 async def serve_chat_socket(
     websocket: WebSocket,
     room: str,
@@ -67,12 +78,24 @@ async def serve_chat_socket(
             return
 
         await websocket.send_json({"type": "ready"})
+        last_typing = float("-inf")
+        name = None
         while True:
-            # The only thing clients send is a periodic "ping" that keeps
-            # the connection from being dropped as idle
-            if await websocket.receive_text() == "ping":
+            # Clients send only "ping", which stops the connection being dropped
+            # as idle, and "typing". Neither carries text, and nothing is stored.
+            received = await websocket.receive_text()
+            if received == "ping":
                 await chat_manager.touch(room)
                 await websocket.send_text("pong")
+            elif (
+                received == "typing"
+                and time.monotonic() - last_typing >= TYPING_INTERVAL_SECONDS
+            ):
+                last_typing = time.monotonic()
+                name = name or await _first_name(user_id)
+                await chat_manager.broadcast(
+                    room, {"type": "typing", "user_id": user_id, "name": name}
+                )
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:

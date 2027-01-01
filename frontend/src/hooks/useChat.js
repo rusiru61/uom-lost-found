@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "../context/AuthContext";
 import { refreshAccessToken } from "../api/client";
@@ -9,6 +9,9 @@ const MAX_RETRY_MS = 15000;
 const CLOSE_NOT_ALLOWED = 4401;
 // Used only when live delivery is switched off (see VITE_CHAT_TRANSPORT)
 const DEFAULT_POLL_MS = 5000;
+const TYPING_SEND_MS = 2000;
+// Longer than the send interval, so it doesn't flicker while they keep typing
+const TYPING_SHOW_MS = 4000;
 
 /** Merge by id so a message that arrives twice (reply and push) shows once. */
 function mergeMessages(current, incoming) {
@@ -37,6 +40,9 @@ export function useChat(adapter) {
   const [reloadKey, setReloadKey] = useState(0);
   const [suspended, setSuspended] = useState(false);
   const [otherReadId, setOtherReadId] = useState(null);
+  const [typingName, setTypingName] = useState(null);
+  const socketRef = useRef(null);
+  const typingSentAt = useRef(0);
 
   // 1. Load the latest messages. A 403/404 means this person isn't in the chat.
   useEffect(() => {
@@ -89,11 +95,18 @@ export function useChat(adapter) {
     let socket = null;
     let heartbeat = null;
     let retryTimer = null;
+    let typingTimer = null;
     let attempts = 0;
     let closedByUs = false;
 
+    function stopTyping() {
+      clearTimeout(typingTimer);
+      setTypingName(null);
+    }
+
     function connect() {
       socket = adapter.open();
+      socketRef.current = socket;
 
       // The token goes in the first message, never in the URL
       socket.onopen = () => {
@@ -128,6 +141,11 @@ export function useChat(adapter) {
           }, HEARTBEAT_MS);
         } else if (data.type === "message") {
           setMessages((list) => mergeMessages(list, [data.message]));
+          if (data.message.sender_id !== userId) stopTyping();
+        } else if (data.type === "typing" && data.user_id !== userId) {
+          clearTimeout(typingTimer);
+          setTypingName(data.name);
+          typingTimer = setTimeout(stopTyping, TYPING_SHOW_MS);
         } else if (data.type === "read" && data.reader_id !== userId) {
           setOtherReadId(data.message_id);
         }
@@ -136,6 +154,7 @@ export function useChat(adapter) {
       socket.onclose = (event) => {
         clearInterval(heartbeat);
         if (closedByUs) return;
+        stopTyping();
 
         if (event.code === CLOSE_NOT_ALLOWED) {
           if (isExpired(token)) {
@@ -166,6 +185,8 @@ export function useChat(adapter) {
       closedByUs = true;
       clearInterval(heartbeat);
       clearTimeout(retryTimer);
+      clearTimeout(typingTimer);
+      socketRef.current = null;
       socket?.close();
     };
   }, [access, adapter, token, polling, userId]);
@@ -179,6 +200,16 @@ export function useChat(adapter) {
     },
     [adapter]
   );
+
+  // Does nothing when polling: there is no live connection to send it over
+  const notifyTyping = useCallback(() => {
+    const socket = socketRef.current;
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    if (Date.now() - typingSentAt.current < TYPING_SEND_MS) return;
+
+    typingSentAt.current = Date.now();
+    socket.send("typing");
+  }, []);
 
   async function send(text) {
     try {
@@ -226,5 +257,7 @@ export function useChat(adapter) {
     suspended,
     otherReadId,
     markRead,
+    typingName,
+    notifyTyping,
   };
 }

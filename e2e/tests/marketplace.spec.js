@@ -44,6 +44,7 @@ test("a buyer messages a seller about a listing and they chat", async ({ browser
   await expect(buyerPage.getByText("Live", { exact: true })).toBeVisible();
 
   await sellerPage.getByRole("textbox", { name: "Write a message" }).fill("Yes, Rs 3,000 works");
+  await expect(buyerPage.getByText(/is typing/)).toBeVisible();
   await sellerPage.getByRole("button", { name: "Send", exact: true }).click();
   await expect(buyerPage.getByText("Yes, Rs 3,000 works")).toBeVisible();
 
