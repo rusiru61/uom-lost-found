@@ -9,3 +9,8 @@ export async function updateProfile(payload) {
   const response = await api.put("/me/profile", payload);
   return response.data;
 }
+
+export async function getMyData() {
+  const response = await api.get("/me/export");
+  return response.data;
+}

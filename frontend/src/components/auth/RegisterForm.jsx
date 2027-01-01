@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 
 import { faceReveal, fadeUp } from "../../animations/authAnimations";
 import { register } from "../../api/auth";
@@ -121,6 +122,12 @@ function RegisterForm({ active, onSwitch }) {
         />
 
         <AuthButton loading={loading}>Create account</AuthButton>
+
+        <p className="text-center text-xs text-muted">
+          <Link to="/privacy" className="underline">
+            What we store about you
+          </Link>
+        </p>
 
         {message && (
           <motion.p

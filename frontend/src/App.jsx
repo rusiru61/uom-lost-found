@@ -25,6 +25,7 @@ const CreateItem = lazy(() => import("./pages/CreateItem"));
 const EditItem = lazy(() => import("./pages/EditItem"));
 const MyActivity = lazy(() => import("./pages/MyActivity"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Marketplace = lazy(() => import("./pages/Marketplace"));
 const ListingDetails = lazy(() => import("./pages/ListingDetails"));
@@ -65,6 +66,7 @@ function App() {
             {/* app shell */}
             <Route element={<MainLayout />}>
               <Route path="/browse" element={<Home />} />
+              <Route path="/privacy" element={<Privacy />} />
               <Route path="/items/:itemId" element={<ItemDetails />} />
               <Route path="/marketplace" element={<Marketplace />} />
               <Route path="/marketplace/:listingId" element={<ListingDetails />} />
